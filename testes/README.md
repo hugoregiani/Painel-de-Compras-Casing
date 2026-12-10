@@ -11,6 +11,7 @@ Requisitos: Node 18+, Playwright com Chromium e a biblioteca xlsx da ferramenta 
 ```
 node testes/teste_casing_v1.js        # Casing V1: Cadastro de 101 itens EA, chaves casing_, casingNeeds/invSondas do .json, Incluir no Cadastro, Importar JSON do EARL, Shop (conjunto, Situação, Sugestão de Montagem, Solicitar Montagem, e-mail, ajuste), Estratégia com montagens
 node testes/teste_casing_v2.js        # Casing V2: Air Consol pelo estoque zero no almoxarifado (Plano, Pedidos a Realizar, Estratégia), Almoxarifado/almacén, exportar/importar o Cadastro em Excel, Indicadores em 1º, exportar/importar vários snapshots (barra superior, inclusive o .json da ferramenta local), Cadastro → Variantes
+node testes/teste_casing_v3.js        # Casing V3: Previsão de Embarque com a coluna "Data da liberação" separada da "Sobra liberada" (filtro/ordenação) e as duas no Excel de "Exportar embarques por mês" (data do Excel)
 node testes/teste_regressao.js        # todas as abas, Plano, Fechar Pedido, Projeção, Demanda, Embarque, Comparação, Hub, .json
 node testes/teste_pedidos_manuais.js  # Pedidos Enviados manuais, recebimento, lead time real, Estratégia
 node testes/teste_mes_enviado.js      # pedido enviado no mês = pedido do mês; SAP de variante

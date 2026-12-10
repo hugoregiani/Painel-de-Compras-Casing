@@ -5,7 +5,7 @@
 > mexer na ferramenta local, `ferramenta-local/processar_snapshot.js` e `ferramenta-local/processar_mes.bat`.
 > Se a conversa nova tiver acesso ao GitHub, basta indicar o repositório e o branch abaixo.
 
-**Última atualização:** 10/12/2026 — **V2**: Air Consol só quando o **almoxarifado zera** antes do Ocean chegar (não mais pelo estoque mínimo), "Depósito" virou "Almoxarifado", exportar o Cadastro em Excel, aba Indicadores em primeiro, importar/exportar vários snapshots pela barra superior e os itens do Cadastro copiados para as Variantes. Antes, no mesmo dia — **V1** (primeira versão do painel de Casing): painel criado a partir do Painel de Compras de Químicos **V107**. Lê o Casing do .json do EARL Forecast (`casingNeeds` das operações e inventário das sondas), Banco de Dados de Casing (101 itens do EARL), a LBP virou **Shop** (montagem de 1 a 3 componentes em um conjunto) e os dados ficam separados dos químicos (chaves `casing_`).
+**Última atualização:** 10/12/2026 — **V3**: Previsão de Embarque com a coluna "Data da liberação" separada da "Sobra liberada", e as duas no Excel de "Exportar embarques por mês". Antes, no mesmo dia — **V2**: Air Consol só quando o **almoxarifado zera** antes do Ocean chegar (não mais pelo estoque mínimo), "Depósito" virou "Almoxarifado", exportar o Cadastro em Excel, aba Indicadores em primeiro, importar/exportar vários snapshots pela barra superior e os itens do Cadastro copiados para as Variantes. Antes, no mesmo dia — **V1** (primeira versão do painel de Casing): painel criado a partir do Painel de Compras de Químicos **V107**. Lê o Casing do .json do EARL Forecast (`casingNeeds` das operações e inventário das sondas), Banco de Dados de Casing (101 itens do EARL), a LBP virou **Shop** (montagem de 1 a 3 componentes em um conjunto) e os dados ficam separados dos químicos (chaves `casing_`).
 
 ---
 
@@ -17,6 +17,15 @@ Estou continuando o desenvolvimento do **Painel de Compras de Casing Equipment**
 - **Documentação técnica completa:** `CLAUDE.md`. A **§0** resume o que muda em relação aos químicos (leia primeiro). A **§8** lista as regras de negócio confirmadas comigo (não mude sem eu pedir). A **§9.1** descreve o Shop. A **§10** cobre as convenções de código.
 - **Dados:** snapshots ficam em IndexedDB (`casing_idb_v1`, `casing_snapshots_v1`). Cadastro, Variantes, Conversões, Pedidos, Shop e Parâmetros ficam em `localStorage` (prefixo **`casing_`**), separados do painel de químicos (`compras_`).
 - **Ferramenta local** (`ferramenta-local/`): script Node (`processar_snapshot.js` + `processar_mes.bat`). Lê os arquivos do mês em `entrada/AAAA-MM-DD/`, faz só a extração bruta e gera `saida/AAAA-MM-DD.json` para importar em Carregar Dados. Ainda não lê o .json do EARL (o .json vai direto no slot Forecast do painel).
+
+## O que a V3 fez (10/12/2026, 3ª entrega)
+
+**Pedido do usuário:** "Eu preciso de uma coluna ao lado da coluna 'sobra liberada' em previsão de embarque para que o app separe a data que a sobra estará liberada do valor. Também preciso que essa informação apareça no excel resultante da exportação dos dados em 'Exportar embarques por mês'."
+
+1. **Previsão de Embarque › Resumo por Mês:** "Sobra liberada" mostra só o valor. A data foi para uma coluna nova logo ao lado, **"Data da liberação"**, que pode ser filtrada e ordenada pela data. CLAUDE.md §0.2.
+2. **Exportar embarques por mês:** as tabelas de cada sonda ganharam "Sobra liberada" e "Data da liberação". A data vai como data do Excel (dd/mm/aaaa). A opção "Só produtos com embarque necessário" passou a incluir também os produtos que só têm sobra liberada.
+
+**Testes da V3:** `teste_casing_v3.js` (13, novo) + todas as suítes anteriores = **433 verificações, todas passando**.
 
 ## O que a V2 fez (10/12/2026, 2ª entrega)
 
@@ -69,9 +78,9 @@ Estou continuando o desenvolvimento do **Painel de Compras de Casing Equipment**
 - Correção de fórmula que ainda não foi unificada precisa ir em `processarSnapshot` **e** `recalcularSnapshot` (CLAUDE.md §10).
 - Texto novo na tela: acrescente a tradução em `I18N_DIC` (CLAUDE.md §1).
 - Atualize o `CLAUDE.md` ao mudar comportamento ou regra.
-- **Toda entrega com mudança no app sobe a versão** (`APP_VERSAO`, hoje V2 → V3…, entrada no topo de `APP_HISTORICO`, `<title>`, este arquivo e o commit).
+- **Toda entrega com mudança no app sobe a versão** (`APP_VERSAO`, hoje V3 → V4…, entrada no topo de `APP_HISTORICO`, `<title>`, este arquivo e o commit).
 - **Sempre que me entregar um arquivo alterado, entregue junto este `PROMPT_CONTINUIDADE.md` atualizado** (CLAUDE.md §12.2).
-- **Arquivos entregues com a versão no nome** (a última foi a V2): `painel_compras_casing_VXXX.html`, `PROMPT_CONTINUIDADE_VXXX.md`, `CLAUDE_VXXX.md` e `painel_compras_casing_VXXX.zip`. No repositório os nomes ficam sem versão (CLAUDE.md §12.4).
+- **Arquivos entregues com a versão no nome** (a última foi a V3): `painel_compras_casing_VXXX.html`, `PROMPT_CONTINUIDADE_VXXX.md`, `CLAUDE_VXXX.md` e `painel_compras_casing_VXXX.zip`. No repositório os nomes ficam sem versão (CLAUDE.md §12.4).
 - **Antes de me entregar qualquer alteração, rode simulações que testem a funcionalidade** (dados reais quando houver + os testes antigos + Chromium) e me diga o resultado (CLAUDE.md §12.3).
 - Responda em português.
 

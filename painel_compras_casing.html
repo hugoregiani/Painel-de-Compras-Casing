@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>Painel de Compras — Casing Equipment · V2</title>
+<title>Painel de Compras — Casing Equipment · V3</title>
 <meta name="theme-color" content="#CC0000"/>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -972,7 +972,7 @@ tr.cv-falta td{background:#FFF7E0}
     <button type="button" class="topbar-versao topbar-snap" id="btnExportarSnapshots" onclick="abrirExportarSnapshots()" title="Exportar snapshots para um arquivo .json — escolha um ou vários">⬇ <span class="topbar-snap-txt">Exportar snapshots</span></button>
     <button type="button" class="topbar-versao topbar-snap" id="btnImportarSnapshots" onclick="document.getElementById('snapImportTopo').click()" title="Importar snapshots de um ou mais arquivos .json (exportados por este painel ou pela ferramenta local)">⬆ <span class="topbar-snap-txt">Importar snapshots</span></button>
     <input type="file" id="snapImportTopo" accept=".json,application/json" multiple style="display:none" onchange="lerArquivosSnapshots(this)">
-    <button type="button" class="topbar-versao" id="appVersaoBadge" data-no-i18n title="Versão do painel — clique para ver o histórico" onclick="abrirHistoricoVersoes()">V2</button>
+    <button type="button" class="topbar-versao" id="appVersaoBadge" data-no-i18n title="Versão do painel — clique para ver o histórico" onclick="abrirHistoricoVersoes()">V3</button>
     <div class="lang-flags" id="langFlags" data-no-i18n></div>
     <span class="topbar-sonda" id="hdrSnapshot">sem dados</span>
   </div>
@@ -1481,6 +1481,7 @@ tr.cv-falta td{background:#FFF7E0}
             <th data-ctx="embarque"><div class="th-inner"><span onclick="sortColumnGeneric('embarque','embarque')" style="cursor:pointer">Embarque Necessário</span><button class="col-filter-btn" data-field="embarque" onclick="event.stopPropagation();openColFilterPanel('embarque','embarque',event)">▾</button></div></th>
             <th data-ctx="embarque"><div class="th-inner"><span onclick="sortColumnGeneric('embarque','saldoFinal')" style="cursor:pointer">Saldo Final (Excedente)</span><button class="col-filter-btn" data-field="saldoFinal" onclick="event.stopPropagation();openColFilterPanel('embarque','saldoFinal',event)">▾</button></div></th>
             <th data-ctx="embarque" title="Sobra a bordo que volta a ficar disponível para outras sondas: a sonda não tem outra operação com o produto nos próximos dias do Período de Embarque"><div class="th-inner"><span onclick="sortColumnGeneric('embarque','devolucao')" style="cursor:pointer">Sobra liberada</span><button class="col-filter-btn" data-field="devolucao" onclick="event.stopPropagation();openColFilterPanel('embarque','devolucao',event)">▾</button></div></th>
+            <th data-ctx="embarque" title="Data em que a sobra liberada volta a ficar disponível no almoxarifado para outras sondas"><div class="th-inner"><span onclick="sortColumnGeneric('embarque','devolucaoData')" style="cursor:pointer">Data da liberação</span><button class="col-filter-btn" data-field="devolucaoData" onclick="event.stopPropagation();openColFilterPanel('embarque','devolucaoData',event)">▾</button></div></th>
           </tr></thead>
           <tbody id="tbodyEmbarque"></tbody>
         </table>
@@ -2261,7 +2262,7 @@ tr.cv-falta td{background:#FFF7E0}
         <div class="col-filter-list" id="expEmbSondas" style="max-height:240px"></div>
       </div>
     </div>
-    <label style="font-size:12.5px;display:block;margin-top:12px"><input type="checkbox" id="expEmbSoComEmbarque" checked> Só produtos com embarque necessário (&gt; 0)</label>
+    <label style="font-size:12.5px;display:block;margin-top:12px"><input type="checkbox" id="expEmbSoComEmbarque" checked> Só produtos com embarque necessário ou sobra liberada (&gt; 0)</label>
     </div>
     <div id="expEmbMsg" style="font-size:12px;margin-top:8px"></div>
     <div class="modal-footer">
@@ -3803,6 +3804,8 @@ function linhasProjecaoPedidos(e){
 // Célula numérica pra baixarExcelHtml: o Excel lê o valor de x:num (sempre com ponto decimal, independente
 // do idioma) e formata com mso-number-format. Antes os números iam como TEXTO já formatado em pt-BR
 // ("8.000") e o Excel em inglês lia "8.000" como 8 — bug relatado pelo usuário.
+// V3: célula de DATA de verdade no Excel (SpreadsheetML de baixarExcelMultiAbas) — dd/mm/aaaa, dá para ordenar/filtrar.
+function celData(iso){ const d = iso ? new Date(iso) : null; return d && !isNaN(d.getTime()) ? { data: d } : ''; }
 function celNum(v, casas){ const n = Number(v); return (v===null || v===undefined || v==='' || isNaN(n)) ? '' : { num:n, casas: casas==null ? 2 : casas }; }
 // Gera um .xls (tabela HTML que o Excel abre com cores/bordas) no padrão visual do app.
 // Cada célula pode ser texto ou celNum(valor, casas).
@@ -10396,12 +10399,14 @@ registerTable('embarque', {
     embarque: r=> fmt(r.embarque),
     saldoFinal: r=> fmt(r.saldoFinal),
     devolucao: r=> r.devolucao>0 ? fmt(r.devolucao) : '–',
+    devolucaoData: r=> r.devolucao>0 && r.devolucaoData ? fmtDataBR(r.devolucaoData) : '–', // V3: data separada do valor
   },
   sortValues: {
     mes: r=> (anoDoMes(loadSnapAtual(), r.mes)||0)*12 + r.mes,
     devolucao: r=> r.devolucao||0,
+    devolucaoData: r=> r.devolucao>0 && r.devolucaoData ? new Date(r.devolucaoData).getTime() : Infinity,
   },
-  labels: { nome:'Produto', sonda:'Sonda', backup:'Back Up', mes:'Mês', numOperacoes:'Nº Operações', consumoTotal:'Consumo do Mês', saldoInicial:'Saldo Inicial', necessidade:'Necessidade (100% BU)', embarque:'Embarque Necessário', saldoFinal:'Saldo Final (Excedente)', devolucao:'Sobra liberada' },
+  labels: { nome:'Produto', sonda:'Sonda', backup:'Back Up', mes:'Mês', numOperacoes:'Nº Operações', consumoTotal:'Consumo do Mês', saldoInicial:'Saldo Inicial', necessidade:'Necessidade (100% BU)', embarque:'Embarque Necessário', saldoFinal:'Saldo Final (Excedente)', devolucaoData:'Data da liberação', devolucao:'Sobra liberada' },
   render: renderEmbarqueTab,
 });
 function renderEmbarqueTab(){
@@ -10475,9 +10480,10 @@ function _renderEmbarqueTabCorpo(linhas){
       <td class="mono">${fmt(r.necessidade)}</td>
       <td class="mono" style="font-weight:700;color:${r.embarque>0?'var(--red)':'var(--text3)'}">${r.embarque>0? fmt(r.embarque) : '–'}</td>
       <td class="mono" style="color:${corSaldo}">${fmt(r.saldoFinal)}</td>
-      <td class="mono" style="color:${r.devolucao>0?'#0e8a9a':'var(--text3)'}" title="${r.devolucao>0?(r.devolucaoOciosidade ? 'Estoque que estava a bordo volta a ficar disponível em '+fmtDataBR(r.devolucaoData)+': nenhuma operação com o produto (firme ou contingência) nos '+loadPeriodoOcioso()+' dias seguintes à última (Período de Ociosidade)' : 'Volta a ficar disponível em '+fmtDataBR(r.devolucaoData)+': a sonda não tem outra operação com o produto nos próximos '+loadPeriodoEmbarque()+' dias (Período de Embarque)'):''}">${r.devolucao>0 ? fmt(r.devolucao)+' <span style="font-size:10.5px">('+fmtDataBR(r.devolucaoData)+')</span>' : '–'}</td>
+      <td class="mono" style="color:${r.devolucao>0?'#0e8a9a':'var(--text3)'}" title="${r.devolucao>0?(r.devolucaoOciosidade ? 'Estoque que estava a bordo volta a ficar disponível em '+fmtDataBR(r.devolucaoData)+': nenhuma operação com o produto (firme ou contingência) nos '+loadPeriodoOcioso()+' dias seguintes à última (Período de Ociosidade)' : 'Volta a ficar disponível em '+fmtDataBR(r.devolucaoData)+': a sonda não tem outra operação com o produto nos próximos '+loadPeriodoEmbarque()+' dias (Período de Embarque)'):''}">${r.devolucao>0 ? fmt(r.devolucao) : '–'}</td>
+      <td class="mono" style="color:${r.devolucao>0?'#0e8a9a':'var(--text3)'}">${r.devolucao>0 && r.devolucaoData ? fmtDataBR(r.devolucaoData) : '–'}</td>
     </tr>`;
-  }).join('') || '<tr><td colspan="11" class="empty">Nenhum produto tem operações previstas.</td></tr>';
+  }).join('') || '<tr><td colspan="12" class="empty">Nenhum produto tem operações previstas.</td></tr>';
   refreshGenericHeader('embarque');
 
   if(embarqueViewMode==='estrat'){
@@ -10527,23 +10533,25 @@ function exportarEmbarquesPorMes(selecao){
   const msg = document.getElementById('expEmbMsg');
   if(!meses.length || !sondas.length){ if(msg) msg.innerHTML = '<span style="color:var(--red);font-weight:600">Marque pelo menos um mês e uma sonda.</span>'; return null; }
   const cad = {}; loadCadastro().forEach(p=>cad[String(p.sap)] = p);
-  const cabecalhos = ['SAP','Produto','Unidade','Back Up','Nº Operações','Consumo do Mês','Saldo Inicial','Necessidade (100% BU)','Embarque Necessário','Saldo Final (Excedente)'];
+  // V3 (pedido do usuário): a sobra liberada e a data da liberação também vão para o Excel, em colunas separadas
+  const cabecalhos = ['SAP','Produto','Unidade','Back Up','Nº Operações','Consumo do Mês','Saldo Inicial','Necessidade (100% BU)','Embarque Necessário','Saldo Final (Excedente)','Sobra liberada','Data da liberação'];
   const abas = [];
   meses.forEach(m=>{
     const blocos = [];
     sondas.forEach(rig=>{
-      const ls = linhas.filter(l=>l.mes===m && String(l.sonda)===String(rig) && (!soComEmbarque || l.embarque>0))
+      const ls = linhas.filter(l=>l.mes===m && String(l.sonda)===String(rig) && (!soComEmbarque || l.embarque>0 || l.devolucao>0))
         .sort((a,b)=>(b.embarque-a.embarque) || String(a.nome).localeCompare(String(b.nome),'pt-BR'));
       if(!ls.length) return;
       blocos.push({ titulo: `Sonda ${rig} — ${monthLabel(m)} · ${ls.filter(l=>l.embarque>0).length} produto(s) a embarcar`, cabecalhos,
         linhas: ls.map(l=>[ String(l.sap), l.nome||'', cad[String(l.sap)]?.unidade||'', l.backup?'Sim':'Não', celNum(l.numOperacoes,0),
-          celNum(l.consumoTotal), celNum(l.saldoInicial), celNum(l.necessidade), celNum(l.embarque), celNum(l.saldoFinal) ]) });
+          celNum(l.consumoTotal), celNum(l.saldoInicial), celNum(l.necessidade), celNum(l.embarque), celNum(l.saldoFinal),
+          celNum(l.devolucao>0 ? l.devolucao : 0), l.devolucao>0 && l.devolucaoData ? celData(l.devolucaoData) : '' ]) });
     });
     abas.push({ nome: monthLabel(m).replace('/','-'), titulo: `Previsão de Embarque — ${monthLabel(m)}`,
       blocos, vazio: soComEmbarque ? 'Nenhum embarque necessário neste mês para as sondas selecionadas.' : 'Nenhuma operação neste mês para as sondas selecionadas.' });
   });
   const nomeArq = 'embarques_por_mes_'+(loadSnapAtual()||'snapshot')+'.xls';
-  const xml = baixarExcelMultiAbas(abas, nomeArq, [10,34,9,9,12,15,14,20,19,21]);
+  const xml = baixarExcelMultiAbas(abas, nomeArq, [10,34,9,9,12,15,14,20,19,21,15,16]);
   document.getElementById('exportEmbarqueModalBg')?.classList.remove('open');
   return xml;
 }
@@ -10901,7 +10909,8 @@ function baixarExcelMultiAbas(abas, nomeArquivo, larguras, baixar){
 <Style ss:ID="cab"><Alignment ss:Vertical="Center" ss:WrapText="1"/>${borda('#961B24')}${fonte('#FFFFFF',{bold:1})}<Interior ss:Color="#CC0000" ss:Pattern="Solid"/></Style>
 ${['0','1'].map(z=>{ const bg = z==='0' ? '#FFFFFF' : '#F7F7F7'; return `<Style ss:ID="t${z}">${borda('#DDDDDD')}<Interior ss:Color="${bg}" ss:Pattern="Solid"/><NumberFormat ss:Format="@"/></Style>
 <Style ss:ID="n${z}c0"><Alignment ss:Horizontal="Right"/>${borda('#DDDDDD')}<Interior ss:Color="${bg}" ss:Pattern="Solid"/><NumberFormat ss:Format="#,##0"/></Style>
-<Style ss:ID="n${z}c2"><Alignment ss:Horizontal="Right"/>${borda('#DDDDDD')}<Interior ss:Color="${bg}" ss:Pattern="Solid"/><NumberFormat ss:Format="#,##0.00"/></Style>`; }).join('\n')}
+<Style ss:ID="n${z}c2"><Alignment ss:Horizontal="Right"/>${borda('#DDDDDD')}<Interior ss:Color="${bg}" ss:Pattern="Solid"/><NumberFormat ss:Format="#,##0.00"/></Style>
+<Style ss:ID="d${z}"><Alignment ss:Horizontal="Center"/>${borda('#DDDDDD')}<Interior ss:Color="${bg}" ss:Pattern="Solid"/><NumberFormat ss:Format="dd/mm/yyyy"/></Style>`; }).join('\n')}
 <Style ss:ID="vazio">${fonte('#6B7280')}</Style>
 </Styles>`;
   const gerado = tExp(`Gerado em ${new Date().toLocaleString('pt-BR')} · Snapshot ${loadSnapAtual()||''} · Painel ${APP_VERSAO}`);
@@ -10923,6 +10932,7 @@ ${['0','1'].map(z=>{ const bg = z==='0' ? '#FFFFFF' : '#F7F7F7'; return `<Style 
         const z = i%2;
         rows.push(`<Row>${cels.map(v=>{
           if(v && typeof v==='object' && 'num' in v) return `<Cell ss:StyleID="n${z}c${v.casas>0?2:0}"><Data ss:Type="Number">${Number(v.num)}</Data></Cell>`;
+          if(v && typeof v==='object' && v.data instanceof Date) return `<Cell ss:StyleID="d${z}"><Data ss:Type="DateTime">${v.data.toISOString().slice(0,10)}T00:00:00.000</Data></Cell>`;
           return `<Cell ss:StyleID="t${z}"><Data ss:Type="String">${esc(v)}</Data></Cell>`;
         }).join('')}</Row>`);
       });
@@ -13476,7 +13486,9 @@ const I18N_DIC = {
   "Só com estoque ocioso":["Only with idle stock","Solo con stock ocioso"],
   "Só com necessidade de compra":["Only needing purchase","Solo con necesidad de compra"],
   "Só contingência":["Contingency only","Solo contingencia"],
-  "Só produtos com embarque necessário (> 0)":["Only products with required shipment (> 0)","Solo productos con embarque necesario (> 0)"],
+  "Só produtos com embarque necessário ou sobra liberada (> 0)":["Only products with required shipment or released surplus (> 0)","Solo productos con embarque necesario o sobrante liberado (> 0)"],
+  "Data da liberação":["Release date","Fecha de liberación"],
+  "Data em que a sobra liberada volta a ficar disponível no almoxarifado para outras sondas":["Date when the released surplus becomes available again in the warehouse for other rigs","Fecha en que el sobrante liberado vuelve a estar disponible en el almacén para otras sondas"],
   "Só se o material já chegou":["Only if the material already arrived","Solo si el material ya llegó"],
   "Só urgentes":["Urgent only","Solo urgentes"],
   "Sólido":["Solid","Sólido"],
@@ -13872,8 +13884,12 @@ function renderLangFlags(){
    das versões V97–V107 dos químicos continua no repositório painel-compras-quimicos). APP_VERSAO aparece no topo (clique =
    histórico), no título da aba do navegador e na faixa "Gerado em" das exportações.
    A cada entrega com mudança no app: somar 1 (V2, V3...) e acrescentar a entrada no topo de APP_HISTORICO. */
-const APP_VERSAO = 'V2';
+const APP_VERSAO = 'V3';
 const APP_HISTORICO = [
+  { v:'V3', data:'10/12/2026', itens:[
+    'Previsão de Embarque (Resumo por Mês): a data em que a sobra fica liberada saiu da coluna "Sobra liberada" e ganhou uma coluna própria ao lado, "Data da liberação" (com filtro e ordenação pela data).',
+    'Exportar embarques por mês: o Excel ganhou as colunas "Sobra liberada" e "Data da liberação" (data de verdade no Excel, dd/mm/aaaa); a opção "Só produtos com embarque necessário" passou a incluir também os produtos com sobra liberada.',
+  ]},
   { v:'V2', data:'10/12/2026', itens:[
     'Air Consol pelo estoque ZERO no almoxarifado (não mais pelo estoque mínimo): no Plano de Compra e em Pedidos a Realizar, a sugestão vai por Air Consol só quando o almoxarifado, sem pedidos novos, zera antes de um pedido feito hoje pelo modal principal (Ocean) chegar — selo "✈ Air Consol" com a data em que zera. Na Estratégia, o card do Air mostra só o que falta para o almoxarifado não zerar até a chegada do Ocean, com o aviso "Air Consol indicado". O estoque mínimo continua valendo para os pedidos Ocean.',
     '"Depósito" passou a se chamar "Almoxarifado" em todo o painel (e "almacén" em espanhol).',

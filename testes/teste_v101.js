@@ -46,7 +46,7 @@ const { abrir, checker, SNAP, SAP } = require('./base');
   ok('Plano de Compra: embarque da janela = 300 (contingência de 15/12) + 200 (jan em contingência: 400 − 200 a bordo) + 0 (fev usa os 400 de jan não consumidos) = 500', Math.abs(r.nec - 500) < 0.01, r);
   // tela
   await page.click("button.tab:has-text('Previsão de Embarque')"); await page.waitForTimeout(300);
-  ok('Coluna "Sobra liberada" na Previsão de Embarque', await page.evaluate(() => /Sobra liberada/.test(document.querySelector('#embarqueResumoWrap thead').textContent) && document.querySelector('#tbodyEmbarque tr').children.length === 11));
+  ok('Colunas "Sobra liberada" e "Data da liberação" (Casing V3) na Previsão de Embarque', await page.evaluate(() => /Sobra liberada/.test(document.querySelector('#embarqueResumoWrap thead').textContent) && /Data da liberação/.test(document.querySelector('#embarqueResumoWrap thead').textContent) && document.querySelector('#tbodyEmbarque tr').children.length === 12));
   ok('Sem erros de JavaScript', erros.length === 0, erros);
   const tudo = fim(); await browser.close(); process.exit(tudo ? 0 : 1);
 })();
