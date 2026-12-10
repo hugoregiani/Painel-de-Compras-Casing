@@ -41,10 +41,10 @@ const path = require('path');
 const XLSX = require('xlsx');
 
 // Versão desta ferramenta — aparece no início de cada execução, pra conferir se o arquivo foi mesmo substituído.
-const VERSAO = '2026-12-10 Casing (painel de Compras de Casing Equipment; ZMPOD e ZREC não são usados)';
+const VERSAO = '2026-12-10 Casing V2 (painel de Compras de Casing Equipment; ZMPOD e ZREC não são usados)';
 
 const REPORT_DEFS = {
-  zmbl:     { label: 'ZMBL',     desc: 'Estoque em depósito',   sheet: 'Sheet1',  requiredHeaders: ['Plant', 'Material Number', 'Storage Location', 'Unrestricted'], camposObrigatorios: ['plant', 'material', 'sl', 'unrestricted'] },
+  zmbl:     { label: 'ZMBL',     desc: 'Estoque em almoxarifado',   sheet: 'Sheet1',  requiredHeaders: ['Plant', 'Material Number', 'Storage Location', 'Unrestricted'], camposObrigatorios: ['plant', 'material', 'sl', 'unrestricted'] },
   // ZMPOD/ZREC: não são mais usados (26/11/2026 — os pedidos em trânsito são controlados no painel, em Pedidos
   // Enviados). Continuam reconhecidos só pra avisar e ignorar, se estiverem na pasta.
   zmpod:    { label: 'ZMPOD',    desc: 'Pedidos em aberto',     sheet: 'RawData', requiredHeaders: ['Material', 'Plant', 'GROpenQty'], camposObrigatorios: ['material', 'plant', 'grOpen'], opcional: true, ignorado: true },
@@ -451,7 +451,7 @@ function main() {
   const wbForecast = slots.forecast.wb;
   const { ops, cg } = parseOperacoesConsumo(wbForecast);
   const raw = {
-    zmbl: cap('zmbl', 'ZMBL — Estoque em Depósito'),
+    zmbl: cap('zmbl', 'ZMBL — Estoque em Almoxarifado'),
     zmpod: { titulo: 'ZMPOD — Pedidos em Aberto (não usado)', headers: [], rows: [] },
     zrec: { titulo: 'ZREC — Em Trânsito (não usado)', headers: [], rows: [] },
     zmqmv: cap('zmqmv', 'ZMQMV — Consumo 12 Meses'),

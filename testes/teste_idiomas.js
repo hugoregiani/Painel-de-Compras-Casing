@@ -45,7 +45,7 @@ const path = require('path');
   await page.click('#langFlags .lang-flag[data-lang="pt"]'); await page.waitForTimeout(300);
   await page.evaluate(() => { const b = document.querySelector('.embarque-modo-btn[data-modo="resumo"]'); if (b) b.click(); });
   const nav2 = await page.$$eval('button.tab', b => b.map(x => x.textContent.trim()));
-  ok('De volta ao português: navegação original', nav2[0] === 'Plano de Compra' && nav2.includes('Banco de Dados'), nav2);
+  ok('De volta ao português: navegação original', nav2[0] === 'Indicadores' && nav2[1] === 'Plano de Compra' && nav2.includes('Banco de Dados'), nav2);
   const textoPt2 = await page.evaluate(() => document.body.innerText);
   const linhasPt = new Set(textoPt.split('\n')); const novas = textoPt2.split('\n').filter(l => l.trim() && !linhasPt.has(l));
   const inglesSobrando = novas.filter(l => /\b(Purchase|Product|Rig|Shipment|Requested|Producto)\b/.test(l));

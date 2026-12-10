@@ -3,13 +3,14 @@
 Cada script abre `painel_compras_casing.html` num Chromium sem tela, injeta o cenário sintético de `base.js`
 (Cadastro de 5 produtos, ZMBL/ZMQMV/ZMS5 com cabeçalho novo, 8 operações na NS-38, snapshot 2026-11-20) e confere
 os números. Os testes vieram do painel de Químicos (V97–V107) e foram adaptados ao Casing (chaves `casing_`, `casingNeeds`
-no lugar de `chems`, aba Shop no lugar de LBP, versão V1); continuam valendo para as regras herdadas. Saída: uma linha `OK`/`FALHA` por verificação e o placar no fim. Capturas de tela vão para `testes/saida/`.
+no lugar de `chems`, aba Shop no lugar de LBP, versão V1 em diante); continuam valendo para as regras herdadas. Saída: uma linha `OK`/`FALHA` por verificação e o placar no fim. Capturas de tela vão para `testes/saida/`.
 
 Requisitos: Node 18+, Playwright com Chromium e a biblioteca xlsx da ferramenta local
 (`cd ferramenta-local && npm install`).
 
 ```
 node testes/teste_casing_v1.js        # Casing V1: Cadastro de 101 itens EA, chaves casing_, casingNeeds/invSondas do .json, Incluir no Cadastro, Importar JSON do EARL, Shop (conjunto, Situação, Sugestão de Montagem, Solicitar Montagem, e-mail, ajuste), Estratégia com montagens
+node testes/teste_casing_v2.js        # Casing V2: Air Consol pelo estoque zero no almoxarifado (Plano, Pedidos a Realizar, Estratégia), Almoxarifado/almacén, exportar/importar o Cadastro em Excel, Indicadores em 1º, exportar/importar vários snapshots (barra superior, inclusive o .json da ferramenta local), Cadastro → Variantes
 node testes/teste_regressao.js        # todas as abas, Plano, Fechar Pedido, Projeção, Demanda, Embarque, Comparação, Hub, .json
 node testes/teste_pedidos_manuais.js  # Pedidos Enviados manuais, recebimento, lead time real, Estratégia
 node testes/teste_mes_enviado.js      # pedido enviado no mês = pedido do mês; SAP de variante

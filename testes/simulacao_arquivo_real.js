@@ -90,7 +90,7 @@ const res = []; const ok = (n, c, x) => { res.push(!!c); console.log((c ? 'OK   
   }
 
   // ---- Fechar embarque completo com o .json real (em espanhol) ----
-  await page.evaluate(() => document.querySelectorAll('button.tab')[3].click()); await page.waitForTimeout(300);
+  await page.evaluate(() => document.querySelector("button.tab[onclick*=\"'embarque'\"]").click()); await page.waitForTimeout(300);
   await page.click(".embarque-modo-btn[data-modo='fechar']"); await page.waitForTimeout(300);
   const sondas = await page.$$eval('#embFecharSonda option', o => o.map(x => x.value));
   ok('Fechar embarque: sondas do .json na lista (' + sondas.length + ')', sondas.length >= 5, sondas);
@@ -116,7 +116,7 @@ const res = []; const ok = (n, c, x) => { res.push(!!c); console.log((c ? 'OK   
   ok('Recalcular o snapshot do .json mantém as 140 operações', rec === 140, rec);
   await page.evaluate(() => atualizarPainelComBancoDeDados()); await page.waitForTimeout(1500); await fecharModais();
   ok('↻ Atualizar painel (recalcula os 2 snapshots) sem erro', erros.length === 0, erros);
-  await page.evaluate(() => document.querySelector("button.tab:nth-child(10)").click()); await page.waitForTimeout(300);
+  await page.evaluate(() => document.querySelector("button.tab[onclick*=\"'comparacao'\"]").click()); await page.waitForTimeout(300);
   const cmp = await page.evaluate(() => { comparacaoMultiSelecionados = new Set(['2026-11-26', '2026-12-07']); try { compararSnapshotsMulti(); } catch (e) { return 'erro ' + e.message; } return window.comparacaoMultiCache ? window.comparacaoMultiCache.keys.length : null; });
   ok('Comparação entre o snapshot .xlsm e o .json roda', cmp === 2, cmp);
   // trocar a fonte do inventário das sondas (SAP/DAR) com o .json

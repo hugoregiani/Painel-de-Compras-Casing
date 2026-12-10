@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>Painel de Compras — Casing Equipment · V1</title>
+<title>Painel de Compras — Casing Equipment · V2</title>
 <meta name="theme-color" content="#CC0000"/>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -35,6 +35,14 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 .lang-flags{display:flex;gap:5px;align-items:center}
 .topbar-versao{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700;letter-spacing:.04em;cursor:pointer;font-family:inherit}
 .topbar-versao:hover{background:rgba(255,255,255,.28)}
+.topbar-snap{font-weight:600;letter-spacing:0;white-space:nowrap}
+@media (max-width:900px){.topbar-snap-txt{display:none}}
+.snap-io-lista{max-height:46vh;overflow-y:auto;border:1px solid var(--border);border-radius:12px;padding:4px 0;margin:8px 0}
+.snap-io-item{display:flex;align-items:center;gap:10px;padding:7px 12px;border-bottom:1px solid var(--border);font-size:13px;cursor:pointer}
+.snap-io-item:last-child{border-bottom:none}
+.snap-io-item .mono{font-weight:700;min-width:96px;text-align:left}
+.snap-io-item .snap-io-info{color:var(--text3);font-size:12px;flex:1}
+.snap-io-aviso{font-size:11px;font-weight:600;color:#9a6b00;background:#fff8d6;border:1px solid #e6c200;border-radius:999px;padding:1px 8px;white-space:nowrap}
 .lang-flag{border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.12);border-radius:5px;padding:2px 4px;cursor:pointer;display:inline-flex;align-items:center;opacity:.55;filter:grayscale(30%);transition:all .1s}
 .lang-flag.on{border:2px solid #fff;opacity:1;filter:none;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .lang-flag:hover{opacity:1}
@@ -595,6 +603,7 @@ input,select,textarea,button{font-family:var(--font)}
 .topbar-title{color:rgba(255,255,255,.88);font-size:12px;font-weight:500;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .topbar-sonda{background:#961B24;color:#fff;border:none;border-radius:999px;padding:5px 12px;font-family:var(--font);font-size:11px;font-weight:600;letter-spacing:.3px}
 @media(max-width:760px){.topbar-title{display:none}.cobrand-hal img{height:24px}.earl-word{font-size:16px;letter-spacing:.12em}}
+@media(max-width:640px){.topbar{flex-wrap:wrap;row-gap:6px}.topbar-right{flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-left:auto}} /* V2: com os botões de snapshots a barra quebra linha no celular (sem rolagem horizontal) */
 
 /* ── Barra de navegação de vidro (as abas viram pílulas; a atual em grafite) ── */
 .navbar{background:var(--glass-2);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
@@ -960,13 +969,17 @@ tr.cv-falta td{background:#FFF7E0}
     </div>
   </div>
   <div class="topbar-right">
-    <button type="button" class="topbar-versao" id="appVersaoBadge" data-no-i18n title="Versão do painel — clique para ver o histórico" onclick="abrirHistoricoVersoes()">V1</button>
+    <button type="button" class="topbar-versao topbar-snap" id="btnExportarSnapshots" onclick="abrirExportarSnapshots()" title="Exportar snapshots para um arquivo .json — escolha um ou vários">⬇ <span class="topbar-snap-txt">Exportar snapshots</span></button>
+    <button type="button" class="topbar-versao topbar-snap" id="btnImportarSnapshots" onclick="document.getElementById('snapImportTopo').click()" title="Importar snapshots de um ou mais arquivos .json (exportados por este painel ou pela ferramenta local)">⬆ <span class="topbar-snap-txt">Importar snapshots</span></button>
+    <input type="file" id="snapImportTopo" accept=".json,application/json" multiple style="display:none" onchange="lerArquivosSnapshots(this)">
+    <button type="button" class="topbar-versao" id="appVersaoBadge" data-no-i18n title="Versão do painel — clique para ver o histórico" onclick="abrirHistoricoVersoes()">V2</button>
     <div class="lang-flags" id="langFlags" data-no-i18n></div>
     <span class="topbar-sonda" id="hdrSnapshot">sem dados</span>
   </div>
 </div>
 
 <nav class="navbar">
+  <button class="tab" onclick="goTab('indicadores',this)">Indicadores</button>
   <button class="tab active" onclick="goTab('compras',this)">Plano de Compra</button>
   <button class="tab" onclick="goTab('pedidos',this)">Pedidos</button>
   <button class="tab" onclick="goTab('operacoes',this)">Consumo por Operação</button>
@@ -974,7 +987,6 @@ tr.cv-falta td{background:#FFF7E0}
   <button class="tab" onclick="goTab('demanda',this)">Demanda</button>
   <button class="tab" onclick="goTab('dar',this)">DAR</button>
   <button class="tab" onclick="goTab('raiox',this)">Raio-X das Sondas</button>
-  <button class="tab" onclick="goTab('indicadores',this)">Indicadores</button>
   <button class="tab" onclick="goTab('comparacao',this)">Comparação</button>
   <button class="tab" onclick="goTab('lbp',this)">Shop</button>
   <button class="tab" onclick="goTab('banco',this)">Banco de Dados</button>
@@ -1556,7 +1568,7 @@ tr.cv-falta td{background:#FFF7E0}
 <!-- ===== DEMANDA (Embarque x Consumo, mês a mês, todas as peças) ===== -->
 <div id="sec-demanda" class="section">
   <div class="page-header">
-    <div><div class="page-title">Demanda</div><div class="page-sub">Demanda mês a mês das peças do Cadastro — necessidade de embarque (estoque saindo do depósito rumo à sonda), consumo real da operação e pedidos de compra previstos (pela data do pedido)</div></div>
+    <div><div class="page-title">Demanda</div><div class="page-sub">Demanda mês a mês das peças do Cadastro — necessidade de embarque (estoque saindo do almoxarifado rumo à sonda), consumo real da operação e pedidos de compra previstos (pela data do pedido)</div></div>
   </div>
   <div id="demandaEmpty" class="empty" style="display:none">
     <div class="empty-icon">📦</div>
@@ -1688,6 +1700,7 @@ tr.cv-falta td{background:#FFF7E0}
       <div class="card-title">Produtos cadastrados
         <div class="btn-group">
           <button class="btn btn-outline btn-sm" onclick="document.getElementById('cadImportInput').click()" title="Planilha com SAP, Descrição, Unidade, Lead Time, Estoque Mínimo, Fornecedor Interno, Fabricação Interna e Backup (em qualquer ordem e em qualquer aba — também lê a aba BANCO DE DADOS do Forecast)">⬆ Inserir dados (Excel)</button>
+          <button class="btn btn-outline btn-sm" id="btnExportarCadastroExcel" onclick="exportarCadastroExcel()" title="Baixa a planilha dos produtos cadastrados (respeita os filtros da tabela) — dá para editar e trazer de volta por ⬆ Inserir dados (Excel)">⬇ Exportar Excel</button>
           <button class="btn btn-ghost btn-sm" onclick="abrirModalProduto()">+ Linha</button>
           <button class="btn btn-ghost btn-sm" onclick="clearAllFiltersForCtx('cadastro')">Limpar filtros</button>
         </div>
@@ -1720,6 +1733,7 @@ tr.cv-falta td{background:#FFF7E0}
         <div class="btn-group">
           <button class="btn btn-outline btn-sm" onclick="document.getElementById('varImportInput').click()" title="Planilha com SAP (ou Material), Descrição SAP, Unidade, COGS, Fator de Conversão, SAP Classificação e/ou Classificação (em qualquer ordem e em qualquer aba — também lê a aba BANCO DE DADOS do Forecast)">⬆ Inserir dados (Excel)</button>
           <button class="btn btn-outline btn-sm" onclick="abrirConversaoProduto([])" title="Tabela de conversões de unidade de um ou mais materiais (a partir da unidade SAP)">⇄ Inserir conversão</button>
+          <button class="btn btn-outline btn-sm" id="btnCopiarCadastroVariantes" onclick="copiarCadastroParaVariantesTela()" title="Inclui nas Variantes, classificado nele mesmo, cada item do Cadastro que ainda não tem uma linha aqui com o próprio SAP (não altera as linhas que já existem)">⇣ Copiar do Cadastro</button>
           <button class="btn btn-ghost btn-sm" onclick="addBlankVariantRow()">+ Linha</button>
           <button class="btn btn-ghost btn-sm" onclick="clearAllFiltersForCtx('variantes')">Limpar filtros</button>
         </div>
@@ -1753,7 +1767,7 @@ tr.cv-falta td{background:#FFF7E0}
   <div id="bancoContent" style="display:none">
     <div class="db-section" id="db-estoque">
       <div class="card"><div class="tbl-wrap"><table>
-        <thead><tr><th>SAP</th><th>Produto</th><th>Lead time</th><th class="num">Estoque depósito</th><th class="num">Em qualidade (QI)</th><th class="num">Em trânsito / on order</th><th class="num">Estoque de segurança</th></tr></thead>
+        <thead><tr><th>SAP</th><th>Produto</th><th>Lead time</th><th class="num">Estoque almoxarifado</th><th class="num">Em qualidade (QI)</th><th class="num">Em trânsito / on order</th><th class="num">Estoque de segurança</th></tr></thead>
         <tbody id="tbodyDbEstoque"></tbody>
       </table></div></div>
     </div>
@@ -1802,7 +1816,7 @@ tr.cv-falta td{background:#FFF7E0}
   <div class="card" style="margin-bottom:14px">
     <div class="card-title">Parâmetros de Cálculo</div>
     <div class="note-card" style="margin-bottom:10px">
-      Deixe em branco para não restringir aquele parâmetro. <b>Plantas</b> filtra ZMBL, ZMQMV e ZMS5. <b>Storage Locations</b> define quais depósitos entram no Estoque Disponível (também usado nos cartões de planta ao expandir um produto no Plano de Compra) — padrão: 1111, 1122, 5501, 9001, 9003. <b>Profit Centers</b> filtra o cálculo de Usage (ZMQMV). <b>Storage Locations do consumo (ZMQMV)</b> filtra quais SLs entram no Usage (movimento 905) — separado das Storage Locations do disponível porque o consumo é lançado na SL de consignação da sonda (1005); em branco = todas. <b>Período de Ociosidade</b> define quantos dias à frente são olhados pra decidir se o estoque de uma sonda está ocioso (sem operação prevista) — padrão 180 dias (6 meses). <b>Período de Aprovação</b> é somado ao Lead Time de cada material na hora de decidir se ele está urgente. <b>Período de Embarque</b> antecipa a data de necessidade do material — uma operação em 15/08 com 30 dias de Período de Embarque passa a contar como necessidade em 15/07 no cálculo do Plano de Compra. <b>Sondas com 100% BU Obrigatório</b> força a cascata de 100% de backup pra todos os produtos usados nessas sondas, mesmo que o produto individualmente não esteja marcado como Back Up = Sim no Cadastro — útil quando um cliente exige backup total em todos os itens daquela sonda. Em todos os casos, produtos com a mesma classificação continuam sendo somados juntos.
+      Deixe em branco para não restringir aquele parâmetro. <b>Plantas</b> filtra ZMBL, ZMQMV e ZMS5. <b>Storage Locations</b> define quais almoxarifados entram no Estoque Disponível (também usado nos cartões de planta ao expandir um produto no Plano de Compra) — padrão: 1111, 1122, 5501, 9001, 9003. <b>Profit Centers</b> filtra o cálculo de Usage (ZMQMV). <b>Storage Locations do consumo (ZMQMV)</b> filtra quais SLs entram no Usage (movimento 905) — separado das Storage Locations do disponível porque o consumo é lançado na SL de consignação da sonda (1005); em branco = todas. <b>Período de Ociosidade</b> define quantos dias à frente são olhados pra decidir se o estoque de uma sonda está ocioso (sem operação prevista) — padrão 180 dias (6 meses). <b>Período de Aprovação</b> é somado ao Lead Time de cada material na hora de decidir se ele está urgente. <b>Período de Embarque</b> antecipa a data de necessidade do material — uma operação em 15/08 com 30 dias de Período de Embarque passa a contar como necessidade em 15/07 no cálculo do Plano de Compra. <b>Sondas com 100% BU Obrigatório</b> força a cascata de 100% de backup pra todos os produtos usados nessas sondas, mesmo que o produto individualmente não esteja marcado como Back Up = Sim no Cadastro — útil quando um cliente exige backup total em todos os itens daquela sonda. Em todos os casos, produtos com a mesma classificação continuam sendo somados juntos.
     </div>
     <div class="form-row">
       <div class="fg" style="max-width:260px"><label class="lbl">Plantas</label>
@@ -2047,6 +2061,41 @@ tr.cv-falta td{background:#FFF7E0}
 </div>
 
 <!-- Confirmar recebimento de Pedidos Enviados (data de recebimento = base do lead time real) -->
+<div class="modal-bg" id="snapExportModalBg">
+  <div class="modal" style="max-width:620px">
+    <div class="modal-title">Exportar snapshots</div>
+    <div class="note-card" style="margin-bottom:6px">Marque um ou vários snapshots: sai <b>um arquivo .json</b> com todos eles — os relatórios (ZMBL, ZMQMV, ZMS5), as operações do Forecast e as edições de risco/contingência de cada um. Para abrir em outro computador ou navegador, use <b>⬆ Importar snapshots</b> no topo.</div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="btn btn-ghost btn-sm" onclick="marcarTodosSnapshotsIO('snapExportLista', true)">Selecionar todos</button>
+      <button class="btn btn-ghost btn-sm" onclick="marcarTodosSnapshotsIO('snapExportLista', false)">Limpar seleção</button>
+      <span id="snapExportResumo" class="muted" style="font-size:12px;margin-left:auto"></span>
+    </div>
+    <div class="snap-io-lista" id="snapExportLista"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-sm" onclick="document.getElementById('snapExportModalBg').classList.remove('open')">Cancelar</button>
+      <button class="btn btn-red btn-sm" id="snapExportBtn" onclick="exportarSnapshotsSelecionados()">⬇ Exportar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="snapImportModalBg">
+  <div class="modal" style="max-width:660px">
+    <div class="modal-title">Importar snapshots</div>
+    <div class="note-card" style="margin-bottom:6px">Snapshots encontrados nos arquivos. Os marcados são gravados neste navegador e <b>recalculados com o Cadastro, as Variantes e os Parâmetros daqui</b>. Um snapshot com a mesma data de um já salvo <b>substitui</b> o salvo.</div>
+    <div id="snapImportErros"></div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="btn btn-ghost btn-sm" onclick="marcarTodosSnapshotsIO('snapImportLista', true)">Selecionar todos</button>
+      <button class="btn btn-ghost btn-sm" onclick="marcarTodosSnapshotsIO('snapImportLista', false)">Limpar seleção</button>
+      <span id="snapImportResumo" class="muted" style="font-size:12px;margin-left:auto"></span>
+    </div>
+    <div class="snap-io-lista" id="snapImportLista"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-sm" onclick="document.getElementById('snapImportModalBg').classList.remove('open')">Cancelar</button>
+      <button class="btn btn-red btn-sm" id="snapImportBtn" onclick="confirmarImportarSnapshots()">⬆ Importar</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-bg" id="recebimentoModalBg">
   <div class="modal" style="max-width:560px">
     <div class="modal-title">Confirmar recebimento</div>
@@ -3136,7 +3185,7 @@ function demandaEmbarquePorMesAbsoluto(sap, key){ return sondasEstrategia(sap, k
 //     (conta do handover: máx(consumo anterior + pior cenário com backup)), até o estoque que ela tem — abate o embarque
 //     necessário dela (cascata calcularPrevisaoEmbarque, como antes);
 //   • ocioso = o resto do estoque da sonda (sonda sem operação no período = o estoque inteiro): só vira disponível para o
-//     depósito depois do Período de Ociosidade (dia = data do snapshot + período), entrando no gráfico como uma chegada.
+//     almoxarifado depois do Período de Ociosidade (dia = data do snapshot + período), entrando no gráfico como uma chegada.
 // Devolve também o consumo por mês (para a linha "Estoque nas sondas") e o detalhe por sonda.
 function sondasEstrategia(sap, key){
   const vazio = { porMes:{}, consumoPorMes:{}, sondas:[], aBordo:0, ocioso:0, diasOcioso:loadPeriodoOcioso(), diasEmbarque:loadPeriodoEmbarque() };
@@ -3223,7 +3272,7 @@ function calcularEstrategiaProduto(sap, params){
   // origem do produto é local, senão Ocean). Com Air Consol preferido, o lead time do modal principal é o fixo de 30 d.
   const modalPreferido = ['ocean','air','local'].includes(params.modal) ? params.modal : '';
   // Fabricação Interna (V103, pedido do usuário): o produto não é comprado — a estratégia projeta FABRICAÇÕES no Shop
-  // (modal 'fab', lead time 0: a fabricação é imediata) quando o depósito cai abaixo do mínimo. O lead time que conta é o
+  // (modal 'fab', lead time 0: a fabricação é imediata) quando o almoxarifado cai abaixo do mínimo. O lead time que conta é o
   // do componente, que baixa o estoque nas datas dessas fabricações (÷ rendimento).
   const fabInterna = !!cad.fabricacaoInterna && !cad.baroid;
   const modalPrincipal = fabInterna ? 'fab' : (modalPreferido || (cad.origem==='local' ? 'local' : 'ocean'));
@@ -3245,7 +3294,7 @@ function calcularEstrategiaProduto(sap, params){
   // Plano — o Plano pedia 447 e a Estratégia não projetava nenhum pedido. As outras SLs aparecem só como informação.
   const porSL = m.estoque_por_local || {};
   // Estoque das sondas (V98, sondasEstrategia): a parte que a própria sonda vai usar no Período de Ociosidade fica a bordo e
-  // abate o embarque necessário dela; o resto (ocioso) só vira disponível no depósito DEPOIS do Período de Ociosidade —
+  // abate o embarque necessário dela; o resto (ocioso) só vira disponível no almoxarifado DEPOIS do Período de Ociosidade —
   // entra como uma chegada nesse dia (antes o ocioso do Plano entrava no "Em mãos" já no dia 0, e o estoque que sobrava nas
   // sondas com operação não aparecia em lugar nenhum).
   const sond = sondasEstrategia(sap, key);
@@ -3377,7 +3426,7 @@ function calcularEstrategiaProduto(sap, params){
   aceitos.forEach(p=>{ if(p.dia<H) recebPend[p.dia] += p.qty; });
   if(ociosoSonda>0 && diaLiberaOcioso<H) recebPend[diaLiberaOcioso] += ociosoSonda; // ocioso em sonda liberado após o Período de Ociosidade
   // sobra a bordo devolvida (V101): sonda sem operação com o produto nos próximos X dias (Período de Embarque) depois da
-  // última operação do mês — volta a ficar disponível no depósito para embarcar em outras sondas
+  // última operação do mês — volta a ficar disponível no almoxarifado para embarcar em outras sondas
   const devolucoesDia = new Array(H).fill(0);
   // Só as sobras das operações dos 6 meses de Forecast (V103): depois deles o embarque e o consumo viram a média mensal, então
   // uma sobra de operação do 7º mês em diante saía das sondas sem o embarque correspondente (estoque a bordo negativo).
@@ -3390,6 +3439,21 @@ function calcularEstrategiaProduto(sap, params){
   const primeiroAbaixo = (arr, lim)=>{ for(let j=0;j<H;j++) if(arr[j] < lim - 1e-6) return j; return null; };
   const diaAbaixoMinimo = primeiroAbaixo(semPedidos, safety);
   const diaRuptura = primeiroAbaixo(semPedidos, 0);
+  // V2 (Casing, pedido do usuário: "nas estratégias e no painel de compras, indique compra no modal aéreo considerando
+  // estoque zero no almoxarifado ao invés do estoque mínimo"): o Air Consol só é indicado quando o ALMOXARIFADO, sem nenhum
+  // pedido novo (nem os de Pedidos a Realizar — só os enviados, o ocioso liberado e as sobras), ZERA antes de um pedido feito
+  // hoje pelo modal principal conseguir chegar. O estoque mínimo pode ser consumido enquanto o pedido Ocean não chega.
+  // Antes a ponte aérea era sugerida sempre que o estoque ficava abaixo do MÍNIMO nesse intervalo, e o Plano de Compra
+  // mandava por Air todo produto "urgente". A mesma conta decide o modal da sugestão do Plano (indicacaoAirAlmox).
+  const aceitosDia = new Array(H).fill(0);
+  aceitos.forEach(p=>{ if(p.dia<H) aceitosDia[p.dia] += p.qty; });
+  const semNovos = new Array(H);
+  { let ac = 0; for(let i=0;i<H;i++){ ac += aceitosDia[i]; semNovos[i] = semPedidos[i] - ac; } }
+  const primeiroAbaixoDesde = (arr, lim, ini)=>{ for(let j=Math.max(0,ini);j<H;j++) if(arr[j] < lim - 1e-6) return j; return null; };
+  const diaZeroAlmox = primeiroAbaixoDesde(semNovos, 0, dHoje);
+  const airIndicado = !naoComprar && modalPrincipal==='ocean' && LT > AIR_CONSOL_LEADTIME_DIAS && diaZeroAlmox!==null && diaZeroAlmox < dHoje + LT;
+  const qtdPonteAir = airIndicado ? (()=>{ const mn = minFaixa(semNovos, dHoje + AIR_CONSOL_LEADTIME_DIAS, dHoje + LT - 1); return mn < -1e-6 ? arredondarEmbalagem(-mn, embalagem) : 0; })() : 0;
+  const diaZeroComHoje = primeiroAbaixoDesde(semPedidos, 0, dHoje); // com os pedidos de Pedidos a Realizar
 
   // Quanto pedir HOJE se fosse só por um modal: o suficiente pra que, da chegada até "cobertura" dias
   // depois, o estoque não fique abaixo do mínimo.
@@ -3400,7 +3464,7 @@ function calcularEstrategiaProduto(sap, params){
   opcoesModal.forEach(o=>{
     o.qtdSozinho = naoComprar ? 0 : qtdSoPorModal(o.lt);
     o.chegada = addDiasUTC(asOf, dHoje + o.lt);
-    o.abaixoMinimoAntes = o.lt>0 && minFaixa(semPedidos, 0, dHoje + o.lt-1) < safety - 1e-6;
+    o.zeraAntes = o.lt>0 && minFaixa(semPedidos, dHoje, dHoje + o.lt-1) < -1e-6; // V2: o almoxarifado zera antes desta chegada
   });
 
   // Plano recomendado (combinação de modais) + pedidos projetados da estratégia:
@@ -3431,7 +3495,7 @@ function calcularEstrategiaProduto(sap, params){
       }
       const a = t + LT;
       // V103: o último pedido pode ter a janela de cobertura cortada pelo fim dos 12 meses (repõe o mínimo só até o fim do
-      // horizonte). Antes ele não era planejado e o depósito — e o estoque total — afundava abaixo do mínimo e de zero nos
+      // horizonte). Antes ele não era planejado e o almoxarifado — e o estoque total — afundava abaixo do mínimo e de zero nos
       // últimos "lead time + cobertura" dias do gráfico, sem nenhum pedido (bug relatado pelo usuário com o MUSOL E).
       if(a >= H) break;
       const mn = minFaixa(com, a, a+cobertura-1);
@@ -3439,10 +3503,10 @@ function calcularEstrategiaProduto(sap, params){
       else t++;
     }
   }
-  // ESTOQUE TOTAL = depósito + sondas (V100, pedido do usuário: "o gráfico deve refletir o estoque total incluindo o estoque
+  // ESTOQUE TOTAL = almoxarifado + sondas (V100, pedido do usuário: "o gráfico deve refletir o estoque total incluindo o estoque
   // nas sondas e os pedidos devem ser feitos conforme a demanda de embarque"). Os pedidos continuam sendo decididos pelo
-  // depósito × embarque necessário (`com`/`semPedidos`); o total só muda com o consumo real das operações e as chegadas de
-  // pedidos — o embarque apenas leva o material do depósito para a sonda, e o ocioso liberado volta da sonda (não muda o total).
+  // almoxarifado × embarque necessário (`com`/`semPedidos`); o total só muda com o consumo real das operações e as chegadas de
+  // pedidos — o embarque apenas leva o material do almoxarifado para a sonda, e o ocioso liberado volta da sonda (não muda o total).
   const totalSemPedidos = new Array(H), estoqueTotal = new Array(H), estoqueSondas = new Array(H);
   { let v = emMaos + estoqueSondasInicial;
     for(let i=0;i<H;i++){
@@ -3460,8 +3524,10 @@ function calcularEstrategiaProduto(sap, params){
   opcoesModal.forEach(o=>{
     o.recomendado = 0; o.recusado = false;
     if(o.modal==='air' && o.modal!==modalPrincipal && !naoComprar && o.lt < LT){
+      // V2: só o que falta para o almoxarifado não ZERAR entre a chegada do Air e a do modal principal (antes: para não ficar
+      // abaixo do mínimo). Com o pedido do Plano já indo por Air, ele chega junto e a ponte fica 0.
       const mn = minFaixa(semPedidos, dHoje + o.lt, fimCoberturaHoje - 1);
-      o.adicional = mn < safety - 1e-6 ? arredondarEmbalagem(safety - mn, embalagem) : 0;
+      o.adicional = mn < -1e-6 ? arredondarEmbalagem(-mn, embalagem) : 0;
     } else {
       o.adicional = 0;
       o.proximo = pedidosProjetados.find(p=>p.modal===o.modal) || null;
@@ -3489,10 +3555,10 @@ function calcularEstrategiaProduto(sap, params){
     emMaos, ociosoSonda, diaLiberaOcioso, sondas: sond.sondas, devolucoes: (sond.devolucoes||[]).filter(d=>diaIndexEstrategia(asOf, d.data) < H), devolucoesDia, aBordoSonda: sond.aBordo, estoqueSondas, estoqueTotal, totalSemPedidos, estoqueSondasInicial, consumoDia,
     diaTotalAbaixoZero: (()=>{ for(let j=0;j<H;j++) if(estoqueTotal[j] < -1e-6) return j; return null; })(), diasEmbarque: sond.diasEmbarque, porSL, slsValidas, qi: Number(m.qi)||0, pendentes, totalAndamento, aceitos, coberturaHojeAte: addDiasUTC(asOf, dHoje + LT),
     demanda, mediaMensal, semPedidos, com, pontoPedido, pedidosProjetados, opcoesModal,
-    diaAbaixoMinimo, diaRuptura,
+    diaAbaixoMinimo, diaRuptura, semNovos, diaZeroAlmox, airIndicado, qtdPonteAir, diaZeroComHoje,
     loteMedio: round2(demandaDiariaMedia*cobertura),
     loteMedioEmbalagem: arredondarEmbalagem(demandaDiariaMedia*cobertura, embalagem),
-    rupturaAntesDoAir: diaAbaixoMinimo!==null && diaAbaixoMinimo < dHoje + Math.min(AIR_CONSOL_LEADTIME_DIAS, LT),
+    rupturaAntesDoAir: !naoComprar && diaZeroComHoje!==null && diaZeroComHoje < dHoje + Math.min(AIR_CONSOL_LEADTIME_DIAS, LT), // V2: zero, não o mínimo
   };
 }
 // Lead time real dos pedidos recebidos nos últimos 12 meses (leadTimeHistorico) — KPI da Estratégia, com atalho
@@ -3551,8 +3617,8 @@ function renderEstrategiaProduto(ctx){
   const comData = e.pendentes.filter(p=>!p.estimada).length, semData = e.pendentes.length-comData;
   const kpis = `
     <div class="est-kpi"><span>Estoque total hoje</span><b>${fmt(e.emMaos + (e.estoqueSondasInicial||0))}${u}</b></div>
-    <div class="est-kpi-sub">depósito ${fmt(e.emMaos)} + sondas ${fmt(e.estoqueSondasInicial||0)} — linha azul do gráfico</div>
-    <div class="est-kpi"><span>Em mãos (depósito)</span><b>${fmt(e.emMaos)}${u}</b></div>
+    <div class="est-kpi-sub">almoxarifado ${fmt(e.emMaos)} + sondas ${fmt(e.estoqueSondasInicial||0)} — linha azul do gráfico</div>
+    <div class="est-kpi"><span>Em mãos (almoxarifado)</span><b>${fmt(e.emMaos)}${u}</b></div>
     <div class="est-kpi-sub">${slChips || 'Sem estoque em nenhuma Storage Location'}</div>
     <div class="est-kpi"><span>Estoque nas sondas</span><b>${fmt(e.aBordoSonda + e.ociosoSonda)}${u}</b></div>
     <div class="est-kpi-sub">${(e.sondas||[]).some(x=>x.estoque>0)
@@ -3573,23 +3639,23 @@ function renderEstrategiaProduto(ctx){
     <div class="est-kpi"><span>Lead time (${ESTRATEGIA_MODAL_LABEL[e.modalPrincipal]}${e.modalPreferido?', preferido':''})</span><b>${e.LT} d</b></div>
     ${e.modalPrincipal==='air'?'<div class="est-kpi-sub">Air Consol: lead time fixo de '+AIR_CONSOL_LEADTIME_DIAS+' dias</div>':''}
     ${htmlLeadTimeHistorico(e)}
-    <div class="est-kpi"><span>Depósito abaixo do mínimo em</span><b style="color:${e.diaAbaixoMinimo!==null?'var(--amber)':'inherit'}">${dataDia(e.diaAbaixoMinimo)}</b></div>
-    <div class="est-kpi"><span>Depósito sem estoque p/ embarque em</span><b style="color:${e.diaRuptura!==null?'var(--red)':'inherit'}">${dataDia(e.diaRuptura)}</b></div>
-    <div class="est-kpi-sub">Datas acima = projeção sem nenhum pedido novo (depósito × embarque necessário).</div>
+    <div class="est-kpi"><span>Almoxarifado abaixo do mínimo em</span><b style="color:${e.diaAbaixoMinimo!==null?'var(--amber)':'inherit'}">${dataDia(e.diaAbaixoMinimo)}</b></div>
+    <div class="est-kpi"><span>Almoxarifado sem estoque p/ embarque em</span><b style="color:${e.diaRuptura!==null?'var(--red)':'inherit'}">${dataDia(e.diaRuptura)}</b></div>
+    <div class="est-kpi-sub">Datas acima = projeção sem nenhum pedido novo (almoxarifado × embarque necessário).</div>
     <div class="est-kpi"><span>Estoque total &lt; 0 em</span><b style="color:${e.diaTotalAbaixoZero!==null?'var(--red)':'inherit'}">${dataDia(e.diaTotalAbaixoZero)}</b></div>
-    <div class="est-kpi-sub">Com a estratégia: o consumo das operações passa do estoque total (depósito + sondas + pedidos).</div>`;
+    <div class="est-kpi-sub">Com a estratégia: o consumo das operações passa do estoque total (almoxarifado + sondas + pedidos).</div>`;
 
   let alerta = '';
   if(e.fabInterna){
     const fabs = linhasProjecaoPedidos(e).filter(p=>p.modal==='fab');
     const bases = (e.basesFabricacao||[]).map(v=>`<a href="#" onclick="event.preventDefault();abrirEstrategiaProduto('${v.sapBase}')">${String(v.nomeBase).replace(/</g,'&lt;')}</a> (${(1/Number(v.rendimento)).toLocaleString('pt-BR',{maximumFractionDigits:4})} ${String(v.unBase||'').replace(/</g,'&lt;')} por ${String(v.unFinal||'').replace(/</g,'&lt;')} montado)`).join(', ');
-    alerta = '<div class="est-ok">Fabricação Interna — o produto não é comprado: a estratégia projeta as <b>montagens no Shop</b> (▲ marrom, lead time 0 — a montagem é imediata) sempre que o depósito cai abaixo do mínimo. '
+    alerta = '<div class="est-ok">Fabricação Interna — o produto não é comprado: a estratégia projeta as <b>montagens no Shop</b> (▲ marrom, lead time 0 — a montagem é imediata) sempre que o almoxarifado cai abaixo do mínimo. '
       + (fabs.length ? fabs.length+' montagem(ns) nos 12 meses, a primeira em '+fmtDataCurta(fabs[0].data)+' ('+fmt(fabs[0].qty)+u+').' : 'Nenhuma montagem necessária nos 12 meses.')
       + (bases ? ' O lead time que conta é o do componente — '+bases+' —, que baixa o estoque nas datas destas montagens (veja a estratégia dele).' : ' Sem montagem cadastrada no Shop ligando este produto aos componentes.')+'</div>';
   } else if(e.naoComprar){
     alerta = '<div class="est-ok">Fornecedor Interno — o produto não é comprado, então nenhuma sugestão de pedido é gerada. O gráfico mostra só a projeção de estoque.</div>';
   } else if(e.rupturaAntesDoAir){
-    alerta = '<div class="est-alerta">⚠ O depósito fica abaixo do mínimo para atender os embarques em '+dataDia(e.diaAbaixoMinimo)+', antes de qualquer pedido feito hoje conseguir chegar ('+(e.modalPrincipal==='ocean'?'Air Consol leva '+AIR_CONSOL_LEADTIME_DIAS:ESTRATEGIA_MODAL_LABEL[e.modalPrincipal]+' leva '+e.LT)+' dias). O pedido imediato reduz o impacto, mas não evita esse período.</div>';
+    alerta = '<div class="est-alerta">⚠ O almoxarifado fica sem estoque para atender os embarques em '+dataDia(e.diaZeroComHoje)+', antes de qualquer pedido feito hoje conseguir chegar ('+(e.modalPrincipal==='ocean'?'Air Consol leva '+AIR_CONSOL_LEADTIME_DIAS:ESTRATEGIA_MODAL_LABEL[e.modalPrincipal]+' leva '+e.LT)+' dias). O pedido imediato reduz o impacto, mas não evita esse período.</div>';
   } else if(e.diaAbaixoMinimo===null){
     alerta = '<div class="est-ok">✓ Com o estoque em mãos e os pedidos em andamento, o produto não fica abaixo do mínimo nos próximos 12 meses — nenhum pedido necessário.</div>';
   }
@@ -3607,10 +3673,11 @@ function renderEstrategiaProduto(ctx){
         <div style="font-size:11px;color:var(--text2)">a mais hoje, pra cobrir até a chegada do ${ESTRATEGIA_MODAL_LABEL[e.modalPrincipal]} (${fmtDataCurta(e.coberturaHojeAte)})${e.aceitos.length?', além do que já está em Pedidos a Realizar':''}</div>`
         : `<div class="qtd">${o.proximo ? fmt(o.proximo.qty)+u : '—'}</div>
         <div style="font-size:11px;color:var(--text2)">${o.proximo ? 'próximo pedido projetado: '+fmtDataCurta(o.proximo.data)+' (chega '+fmtDataCurta(o.proximo.chegada)+') — próximo ciclo, não é pra hoje' : 'nenhum pedido projetado'}</div>`}
-        ${e.embalagem>0&&o.adicional>0?`<div style="font-size:11px;color:var(--text3)">${fmt(o.adicional/e.embalagem)} embalagem(ns) de ${fmt(e.embalagem)}${u}</div>`:''}${o.adicional>0&&equivalenciasUnidades(e.sap, o.adicional).length?`<div style="font-size:11px;color:var(--text3)">= ${equivalenciasUnidades(e.sap, o.adicional).join(' · ')}</div>`:''}${o.abaixoMinimoAntes?'<div style="font-size:11px;color:var(--amber);margin-top:4px">fica abaixo do mínimo antes desta chegada</div>':''}
+        ${e.embalagem>0&&o.adicional>0?`<div style="font-size:11px;color:var(--text3)">${fmt(o.adicional/e.embalagem)} embalagem(ns) de ${fmt(e.embalagem)}${u}</div>`:''}${o.adicional>0&&equivalenciasUnidades(e.sap, o.adicional).length?`<div style="font-size:11px;color:var(--text3)">= ${equivalenciasUnidades(e.sap, o.adicional).join(' · ')}</div>`:''}${o.zeraAntes?'<div style="font-size:11px;color:var(--red);margin-top:4px">o almoxarifado zera antes desta chegada</div>':''}
         ${acoesCard(o)}
       </div>`).join('')}
     </div>
+    ${e.airIndicado ? `<div class="est-aceitos" style="background:#f3ecfb;border-color:#7b3fbf">✈ <b>Air Consol indicado</b> — sem pedidos novos, o almoxarifado zera em <b>${fmtDataCurta(addDiasUTC(e.asOf, e.diaZeroAlmox))}</b>, antes de um pedido ${ESTRATEGIA_MODAL_LABEL[e.modalPrincipal]} feito hoje chegar (${fmtDataCurta(e.coberturaHojeAte)}). ${e.qtdPonteAir>0 ? 'Para o almoxarifado não zerar até lá, o Air precisa trazer pelo menos '+fmt(e.qtdPonteAir)+u+'.' : 'Nem o Air Consol chega antes do almoxarifado zerar.'} O Plano de Compra sugere este produto por Air Consol.</div>` : ''}
     ${blocoAceitos}
     ${(e.planoIgnorado||[]).length ? `<div class="est-aceitos" style="background:#fff8d6;border-color:#e6c200">Já há <b>pedido enviado neste mês</b> (${e.pedidosDoMes.filter(p=>p.mes===e.pedidosDoMes[0].mes).map(p=>fmt(p.qty)+u+' em '+fmtDataCurta(p.data)).join(', ')}): ele é o pedido do mês. A sugestão do Plano de Compra em Pedidos a Realizar (${e.planoIgnorado.map(p=>(ESTRATEGIA_MODAL_LABEL[p.modal]||p.modal)+' '+fmt(p.qty)+u).join(', ')}) não é somada aqui nem na Demanda de Compra.</div>` : ''}
     <div style="font-size:11.5px;color:var(--text2);margin-top:6px">${(e.planoIgnorado||[]).length ? '' : e.aceitos.some(a=>a.origem==='plano')
@@ -3638,13 +3705,13 @@ function renderEstrategiaProduto(ctx){
       <div>
         <div class="est-chart" id="${e.ctx}EstChart">${svgGraficoEstrategia(e)}<div class="est-tooltip" id="${e.ctx}EstTooltip"></div></div>
         <div class="est-legend">
-          <span><i style="border-color:#1f77b4;border-top-width:3px"></i>Estoque total — depósito + sondas (com a estratégia)</span>
+          <span><i style="border-color:#1f77b4;border-top-width:3px"></i>Estoque total — almoxarifado + sondas (com a estratégia)</span>
           <span><i style="border-color:#9aa3ad;border-top-style:dashed"></i>Estoque total só com os pedidos já feitos (sem os projetados)</span>
-          <span><i style="border-color:#1f77b4;border-top-style:dashed;opacity:.6"></i>Estoque no depósito (atende os embarques — decide os pedidos)</span>
+          <span><i style="border-color:#1f77b4;border-top-style:dashed;opacity:.6"></i>Estoque no almoxarifado (atende os embarques — decide os pedidos)</span>
           <span><i style="border-color:#17becf;border-top-style:dotted;border-top-width:3px"></i>Estoque nas sondas (a bordo)</span>
           <span style="color:#17becf">▲ Ocioso / sobra a bordo liberados</span>
-          <span><i style="border-color:#222"></i>Estoque mínimo (depósito)</span>
-          <span><i style="border-color:#d4a017;border-top-style:dashed"></i>Ponto de pedido (depósito)</span>
+          <span><i style="border-color:#222"></i>Estoque mínimo (almoxarifado)</span>
+          <span><i style="border-color:#d4a017;border-top-style:dashed"></i>Ponto de pedido (almoxarifado)</span>
           <span><i style="border-color:#f08a24;border-top-width:6px;width:8px"></i>Demanda de embarque (semanal)</span>
           ${e.fabInterna ? '<span style="color:#8c564b">▲ Montagem projetada (Shop)</span>' : '<span style="color:#2ca02c">▲ Chegada de pedido projetado</span>'}
           ${(e.fabricacoesBase||[]).length ? '<span style="color:#8c564b">▼ Montagem que consome este componente</span>' : ''}
@@ -3661,7 +3728,7 @@ function renderEstrategiaProduto(ctx){
       <div><div class="card-title" style="font-size:11px">Pedidos em andamento</div>
         <div class="tbl-wrap"><table><thead><tr><th>Origem</th><th>PO / Modal</th><th>Data do pedido</th><th>Quantidade</th><th>Previsão de entrada</th></tr></thead><tbody>${linhasPendentes}</tbody></table></div></div>
     </div>
-    ${(e.fabricacoesBase||[]).length ? `<div style="margin-top:14px"><div class="card-title" style="font-size:11px" title="Montagens do conjunto (solicitadas no Shop e projetadas pela estratégia dele, lead time 0): em cada uma, este componente sai do depósito (quantidade montada × quantidade do componente por conjunto)">Montagens que consomem este componente (▼ no gráfico)</div>
+    ${(e.fabricacoesBase||[]).length ? `<div style="margin-top:14px"><div class="card-title" style="font-size:11px" title="Montagens do conjunto (solicitadas no Shop e projetadas pela estratégia dele, lead time 0): em cada uma, este componente sai do almoxarifado (quantidade montada × quantidade do componente por conjunto)">Montagens que consomem este componente (▼ no gráfico)</div>
       <div class="tbl-wrap"><table><thead><tr><th>Data</th><th>Conjunto montado</th><th>Tipo</th><th>Quantidade montada</th><th>Qtd por conjunto</th><th>Consumo deste componente</th></tr></thead><tbody>${e.fabricacoesBase.slice(0,40).map(f=>`<tr>
         <td class="mono">${fmtDataCurta(f.data)}</td><td>${String(f.nomeFinal).replace(/</g,'&lt;')} <a href="#" title="Abrir a estratégia do produto fabricado" onclick="event.preventDefault();abrirEstrategiaProduto('${f.sapFinal}')">📈</a></td><td>${f.tipo}${f.ref?' ('+String(f.ref).replace(/</g,'&lt;')+')':''}</td>
         <td class="mono">${fmt(f.qtyFinal)} ${String(f.unFinal||'').replace(/</g,'&lt;')}</td><td class="mono">${(1/Number(f.rendimento)).toLocaleString('pt-BR',{maximumFractionDigits:4})}</td><td class="mono">${fmt(f.qtyBase)}${u}</td></tr>`).join('')}</tbody></table></div></div>` : ''}`;
@@ -3940,7 +4007,7 @@ function svgGraficoEstrategia(e){
     const circ = p.diaPedido!==null && p.diaPedido>=0 && p.diaPedido<N ? `<circle cx="${x(p.diaPedido)}" cy="${yi}" r="4" fill="#fff" stroke="#1f77b4" stroke-width="1.5"/>` : '';
     return `<g><title>${svgEscapeText(tit)}</title>${linha}${circ}<path d="M${x(p.dia)},${y(0)-8} l6,6 l-6,6 l-6,-6 Z" fill="#1f77b4"/></g>`;
   }).join('');
-  const setaOcioso = (e.ociosoSonda>0 && e.diaLiberaOcioso<N ? seta(e.diaLiberaOcioso, '#17becf', 'Ocioso em sonda liberado para o depósito (após o Período de Ociosidade de '+e.diaLiberaOcioso+' dias): '+fmt(e.ociosoSonda)) : '')
+  const setaOcioso = (e.ociosoSonda>0 && e.diaLiberaOcioso<N ? seta(e.diaLiberaOcioso, '#17becf', 'Ocioso em sonda liberado para o almoxarifado (após o Período de Ociosidade de '+e.diaLiberaOcioso+' dias): '+fmt(e.ociosoSonda)) : '')
     + (()=>{ const porDia = {}; (e.devolucoes||[]).forEach(d=>{ const i = Math.max(0, diaIndexEstrategia(e.asOf, d.data)); if(i<N) (porDia[i] = porDia[i] || []).push(d); });
         return Object.entries(porDia).map(([i, l])=>seta(Number(i), '#17becf', 'Sobra a bordo liberada ('+fmtDataCurta(addDiasUTC(e.asOf, Number(i)))+'): '+l.map(d=>d.rig+' '+fmt(d.qty)+(d.ociosidade ? ' (estoque que estava a bordo: sem operação, firme ou contingência, nos '+(e.diaLiberaOcioso||0)+' dias seguintes à última — Período de Ociosidade)' : ' (sem operação nos próximos '+(e.diasEmbarque||0)+' dias — Período de Embarque)')).join(', '))).join(''); })();
   const marcaHoje = e.dHoje>0 ? `<g><title>${svgEscapeText('Hoje ('+fmtDataCurta(addDiasUTC(e.asOf,e.dHoje))+') — pedidos novos só a partir daqui')}</title><line x1="${x(e.dHoje)}" x2="${x(e.dHoje)}" y1="${padT}" y2="${padT+plotH}" stroke="#555" stroke-width="1"/><text x="${x(e.dHoje)+3}" y="${padT+9}" font-size="10" fill="#555">Hoje</text></g>` : '';
@@ -3980,8 +4047,8 @@ function estrategiaHover(evt){
   const pend = e.pendentes.filter(p=>p.dia===i).map(p=>(p.modal==='fab'?'Montagem solicitada (Shop)':'Chega pedido enviado')+(p.ref?' ('+p.ref+')':'')+': '+fmt(p.qty));
   e.pendentes.filter(p=>p.diaPedido===i && p.modal!=='fab').forEach(p=>pend.push('Pedido enviado em: '+fmt(p.qty)+(p.ref?' ('+p.ref+')':'')+' — chega '+fmtDataCurta(p.chegada)));
   tip.innerHTML = '<b>'+fmtDataCurta(addDiasUTC(e.asOf,i))+'</b><br>'
-    + (e.estoqueTotal ? 'Estoque total (depósito + sondas): <b>'+fmt(e.estoqueTotal[i])+'</b><br>' : '')
-    + 'No depósito: '+fmt(e.com[i])+(e.estoqueSondas ? ' · nas sondas: '+fmt(e.estoqueSondas[i]) : '')+'<br>'
+    + (e.estoqueTotal ? 'Estoque total (almoxarifado + sondas): <b>'+fmt(e.estoqueTotal[i])+'</b><br>' : '')
+    + 'No almoxarifado: '+fmt(e.com[i])+(e.estoqueSondas ? ' · nas sondas: '+fmt(e.estoqueSondas[i]) : '')+'<br>'
     + 'Total só com os pedidos já feitos: '+fmt(e.totalSemPedidos ? e.totalSemPedidos[i] : e.semPedidos[i])+'<br>'
     + (e.consumoDia && e.consumoDia[i]>0 ? 'Consumo das operações no dia: '+fmt(e.consumoDia[i])+'<br>' : '')
     + (e.ociosoSonda>0 && i===e.diaLiberaOcioso ? 'Ocioso em sonda liberado: '+fmt(e.ociosoSonda)+'<br>' : '')
@@ -4002,6 +4069,20 @@ function excluirProdutoCadastro(sap){
     const l = loadCadastro().filter(x=>String(x.sap)!==String(sap));
     saveCadastro(l); renderCadastro(); marcarBancoDeDadosAlterado();
   }, 'Excluir produto');
+}
+// V2 (pedido do usuário: "inclua uma opção para exportar a planilha dos produtos cadastrados"): planilha do Cadastro como
+// está na tabela (filtros e ordem), com os títulos que "⬆ Inserir dados (Excel)" reconhece — dá para editar e importar de volta.
+function exportarCadastroExcel(){
+  const lista = applyTableCtx('cadastro', loadCadastro());
+  if(!lista.length){ showAlert('Nenhum produto no Cadastro (ou nenhum passa nos filtros da tabela).', 'Exportar Cadastro'); return; }
+  const SN = v => v ? 'Sim' : 'Não';
+  const MODAL = { ocean:'Ocean', air:'Air Consol', local:'Local' };
+  const cab = ['SAP','Descrição','Unidade','Lead Time (dias)','Estoque Mínimo','Fornecedor Interno','Fabricação Interna','Backup','Origem','Cobertura por pedido (dias)','Embalagem mínima','Modal preferido'];
+  const linhas = lista.map(p=>[ String(p.sap??''), p.nome||'', p.unidade||'', celNum(Number(p.leadtime)||0, 0), celNum(Number(p.safety)||0, Number.isInteger(Number(p.safety)||0)?0:2),
+    SN(p.baroid), SN(p.fabricacaoInterna), SN(p.backup), p.origem==='local' ? 'Local' : 'Manufatura',
+    celNum(Number(p.coberturaPedidoDias)||ESTRATEGIA_COBERTURA_PADRAO, 0), celNum(Number(p.embalagemMinima)||0, 0), MODAL[p.modalPreferido]||'Automático' ]);
+  const d = new Date(), dd = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  return baixarExcelHtml('Cadastro de Produtos — Casing Equipment ('+lista.length+' itens)', 'Cadastro', cab, linhas, 'cadastro_casing_'+dd+'.xls');
 }
 function exportarCadastro(){
   const blob = new Blob([JSON.stringify(loadCadastro(),null,1)],{type:'application/json'});
@@ -4050,7 +4131,7 @@ function incluirCasingNoCadastro(itens){
   const cad = loadCadastro(), sapsCad = new Set(cad.map(p=>String(p.sap).trim())), vars = new Set(loadVariantes().map(v=>String(v.sap).trim()));
   const novos = casingFaltandoNoCadastro(itens);
   novos.forEach(c=>cad.push({ sap:c.sap, nome:c.nome, unidade:c.unidade, leadtime:0, safety:0, baroid:false, fabricacaoInterna:false, backup:false }));
-  if(novos.length){ saveCadastro(cad); resetVariantCache(); marcarBancoDeDadosAlterado(); }
+  if(novos.length){ saveCadastro(cad); copiarCadastroParaVariantes(novos.map(c=>c.sap)); resetVariantCache(); marcarBancoDeDadosAlterado(); } // V2: também nas Variantes
   const unicos = [...new Map((itens||[]).map(c=>[c.sap, c])).values()];
   return { novos:novos.length, existentes: unicos.filter(c=>sapsCad.has(c.sap)).length, variantes: unicos.filter(c=>!sapsCad.has(c.sap) && vars.has(c.sap)).length };
 }
@@ -4071,8 +4152,13 @@ const CAMPOS_IMPORT_CADASTRO = {
     baroid:['fornecedor interno','baroid'],
     fabricacaoInterna:['fabricacao interna','fabricacao'],
     backup:['backup','back up'],
+    // V2: colunas da exportação do Cadastro (⬇ Exportar Excel) — opcionais, para a planilha exportada voltar inteira
+    origem:['origem','origem do produto'],
+    coberturaPedidoDias:['cobertura por pedido dias','cobertura por pedido','cobertura pedido','cobertura'],
+    embalagemMinima:['embalagem minima','embalagem'],
+    modalPreferido:['modal preferido','modal'],
   },
-  ordem:['leadtime','safety','fabricacaoInterna','baroid','backup','unidade','sap','nome'],
+  ordem:['coberturaPedidoDias','embalagemMinima','modalPreferido','origem','leadtime','safety','fabricacaoInterna','baroid','backup','unidade','sap','nome'],
   obrigatorios:['sap','nome'], algumDe:['leadtime','safety','baroid','fabricacaoInterna','backup'], ancora:'leadtime',
   abaPreferida:/cadastro|produto/i, excluir:/zrec|zmqmv|zmpod|zmbl|zms5|cogs/,
   legado:{ aba:'BANCO DE DADOS', linhaCabecalho:1, cols:{ sap:0, nome:1, unidade:3, safety:5, leadtime:6, baroid:7, backup:9 } },
@@ -4227,6 +4313,13 @@ function importarCadastroPlanilha(input){
       if(c.baroid!==undefined) p.baroid = simNaoImport(row[c.baroid]);
       if(c.fabricacaoInterna!==undefined) p.fabricacaoInterna = simNaoImport(row[c.fabricacaoInterna]);
       if(c.backup!==undefined) p.backup = simNaoImport(row[c.backup]);
+      if(c.origem!==undefined && textoCelulaImport(row[c.origem])) p.origem = /local/i.test(textoCelulaImport(row[c.origem])) ? 'local' : 'manufatura';
+      if(c.coberturaPedidoDias!==undefined){ const n = numeroImport(row[c.coberturaPedidoDias]); if(!isNaN(n) && n>0) p.coberturaPedidoDias = n; }
+      if(c.embalagemMinima!==undefined){ const n = numeroImport(row[c.embalagemMinima]); if(!isNaN(n) && n>=0) p.embalagemMinima = n; }
+      if(c.modalPreferido!==undefined && textoCelulaImport(row[c.modalPreferido])){
+        const t = normalizarTextoColuna(textoCelulaImport(row[c.modalPreferido]));
+        p.modalPreferido = /^air/.test(t) ? 'air' : /^ocean|^maritimo/.test(t) ? 'ocean' : /^local/.test(t) ? 'local' : '';
+      }
       if(anterior) atualizados++; else novos++;
       bySap[sap] = p;
     }
@@ -4673,7 +4766,7 @@ function migrarConversoesParaProduto(){
 
 /* ===================== UPLOAD SLOTS ===================== */
 const REPORT_DEFS = {
-  zmbl:     { label:'ZMBL',     desc:'Estoque em depósito',                                sheet:'Sheet1',   requiredHeaders:['Plant','Material Number','Storage Location','Unrestricted'], camposObrigatorios:['plant','material','sl','unrestricted'] },
+  zmbl:     { label:'ZMBL',     desc:'Estoque em almoxarifado',                                sheet:'Sheet1',   requiredHeaders:['Plant','Material Number','Storage Location','Unrestricted'], camposObrigatorios:['plant','material','sl','unrestricted'] },
   // ZMPOD/ZREC: fora do upload desde 26/11/2026 (semUpload) — pedidos em trânsito são controlados em Pedidos Enviados.
   // As definições ficam só pra ler snapshots/arquivos antigos sem quebrar.
   zmpod:    { label:'ZMPOD',    desc:'Pedidos em aberto / on order (não usado)',            sheet:'RawData',  requiredHeaders:['Material','Plant','GROpenQty'], camposObrigatorios:['material','plant','grOpen'], opcional:true, semUpload:true },
@@ -5597,7 +5690,7 @@ function qtdMatrizCanonica(ops, sapCanonico, col){
 // é necessário pra cobrir o consumo previsto do produto final, e soma essa necessidade ao consumo mensal
 // do(s) componente(s) — assim o componente "sente" o consumo do produto que ela mesma vai virar.
 // IMPORTANTE: só lança demanda de fabricação (e portanto de componente) depois que o estoque JÁ EXISTENTE
-// do produto final (depósito + trânsito + tudo que está fisicamente em sonda, DAR) tiver acabado — senão o
+// do produto final (almoxarifado + trânsito + tudo que está fisicamente em sonda, DAR) tiver acabado — senão o
 // mesmo estoque físico do produto final é contado de novo como consumo futuro, "dobrando" a necessidade de
 // compra tanto do produto final quanto do componente que o originaria (bug real reportado pelo usuário).
 // Caminha mês a mês (monthNums já vem em ordem cronológica) consumindo o estoque do produto final primeiro;
@@ -5625,7 +5718,7 @@ function mesDoSnapshotAtual(){ const k = loadSnapAtual(); return k ? Number(k.sp
      Embarque) cai dentro do Período de Ociosidade; a conta da ociosidade RECOMEÇA na data de cada uma dessas operações, então a
      próxima operação entra se a necessidade dela cair até a data da anterior + Período de Ociosidade (cadeia).
    - Fica retido só o necessário para essa cadeia (conta do handover necSeqEmbarque, com backup se Back Up/BU); o resto é OCIOSO
-     desde já (volta ao depósito depois do Período de Ociosidade).
+     desde já (volta ao almoxarifado depois do Período de Ociosidade).
    - Contingência não é consumo: o material dela continua a bordo depois da operação e só volta a ficar disponível na data da
      última operação da cadeia + Período de Ociosidade (se nenhuma outra operação entrar antes).
    O material embarcado depois disso segue a regra da sobra a bordo da V101 (Período de Embarque). */
@@ -5774,7 +5867,7 @@ function injetarConsumoDeFabricacaoInterna(cadastro, consumoPorProduto, monthNum
       consumoFinalPorMes[m] = total;
     });
 
-    // Estoque físico já existente do produto final: depósito (disponível) + em trânsito (ZMPOD, sem filtro
+    // Estoque físico já existente do produto final: almoxarifado (disponível) + em trânsito (ZMPOD, sem filtro
     // de prazo aqui — aproximação razoável só pra saber "quanto já existe", não "quando chega") + tudo que
     // está fisicamente numa sonda pelo DAR (idle + alocado — ambos são estoque físico do produto final).
     const disponivelFinal = (estoqueDep[sapFinal]||{}).total || 0;
@@ -5790,7 +5883,7 @@ function injetarConsumoDeFabricacaoInterna(cadastro, consumoPorProduto, monthNum
       demandaFabricacaoPorMes[m] = consumoMes - consumidoDoEstoque; // só o que o estoque existente não cobre
     });
     // V101: o consumo é só o firme, mas o produto final também precisa ser EMBARCADO para a contingência (pior cenário) —
-    // fabrica-se o suficiente para o embarque (depósito + trânsito do final; o estoque das sondas já entra na cascata), e a
+    // fabrica-se o suficiente para o embarque (almoxarifado + trânsito do final; o estoque das sondas já entra na cascata), e a
     // sobra liberada das sondas volta a valer para os meses seguintes. Em cada mês vale o maior dos dois.
     if(opsData){
       const emb = embarquePorMesProduto(sapFinal, opsData, monthNums, darPorSondaData, dataBase);
@@ -5836,7 +5929,7 @@ function calcularNecessidadeComBackup(sap, ops, monthNumsJanela, darPorSondaData
   const rigs = Array.from(new Set(jobsDoProduto.map(j=>j.sonda)));
   const sondasBU = loadSondasBUObrigatorio();
   // eventos (todas as sondas) em ordem de data: embarque no mês da necessidade (+), sobra liberada no mês da operação (−).
-  // A necessidade do depósito é o PICO do acumulado (V101) — a sobra só ajuda os embarques que vêm DEPOIS dela (antes a
+  // A necessidade do almoxarifado é o PICO do acumulado (V101) — a sobra só ajuda os embarques que vêm DEPOIS dela (antes a
   // soma simples deixava, p. ex., um produto só de contingência com compra 0: embarca e volta).
   const eventos = [];
   rigs.forEach(rig=>{
@@ -6072,6 +6165,137 @@ function importarSnapshotJson(input){
   reader.readAsText(file);
 }
 
+/* ===================== IMPORTAR / EXPORTAR SNAPSHOTS (barra superior, V2) =====================
+   Pedido do usuário (10/12/2026): "crie botões na barra superior para importar/exportar os snapshots; permita que seja
+   exportado/importado vários de uma vez". Exportar = um .json com os snapshots marcados ({tipo:'snapshots', snapshots:{data:
+   snapshot}, overridesOperacoes:{data: edições de risco/contingência/quantidades}}). Importar = um ou vários arquivos — o
+   formato acima ou o .json da ferramenta local ({mesRef, raw}) —; os snapshots escolhidos são gravados (mesma data =
+   substitui) e recalculados com o Cadastro/Variantes/Parâmetros deste navegador (recalcularSnapshot). */
+const SNAPSHOTS_EXPORT_TIPO = 'snapshots';
+function infoSnapshotIO(snap){
+  const ops = snap && snap.raw && snap.raw.operacoes && Array.isArray(snap.raw.operacoes.jobs) ? snap.raw.operacoes.jobs.length : 0;
+  const itens = snap && Array.isArray(snap.materiais) ? snap.materiais.length : 0;
+  return (itens ? itens+' itens · ' : '')+ops+' operações'+(snap && snap.raw && snap.raw.forecastJson ? ' · Forecast .json' : '');
+}
+function marcarTodosSnapshotsIO(idLista, marcar){
+  document.querySelectorAll('#'+idLista+' input[type=checkbox]').forEach(cb=>{ cb.checked = marcar; });
+  atualizarResumoSnapshotsIO();
+}
+function atualizarResumoSnapshotsIO(){
+  const nE = document.querySelectorAll('#snapExportLista input:checked').length;
+  const nI = document.querySelectorAll('#snapImportLista input:checked').length;
+  const rE = document.getElementById('snapExportResumo'), rI = document.getElementById('snapImportResumo');
+  if(rE) rE.textContent = nE+' selecionado(s)';
+  if(rI) rI.textContent = nI+' selecionado(s)';
+  const bE = document.getElementById('snapExportBtn'), bI = document.getElementById('snapImportBtn');
+  if(bE){ bE.textContent = '⬇ Exportar ('+nE+')'; bE.disabled = !nE; }
+  if(bI){ bI.textContent = '⬆ Importar ('+nI+')'; bI.disabled = !nI; }
+}
+function abrirExportarSnapshots(){
+  const snaps = loadSnapshots();
+  const keys = Object.keys(snaps).sort();
+  if(!keys.length){ showAlert('Nenhum snapshot salvo neste navegador. Processe um em Carregar Dados ou use ⬆ Importar snapshots.', 'Exportar snapshots'); return; }
+  const atual = loadSnapAtual();
+  document.getElementById('snapExportLista').innerHTML = keys.map(k=>`<label class="snap-io-item"><input type="checkbox" value="${escShop(k)}" checked onchange="atualizarResumoSnapshotsIO()"><span class="mono">${escShop(k)}</span><span class="snap-io-info">${escShop(infoSnapshotIO(snaps[k]))}</span>${k===atual?'<span class="badge badge-ok">em uso</span>':''}</label>`).join('');
+  atualizarResumoSnapshotsIO();
+  document.getElementById('snapExportModalBg').classList.add('open');
+}
+function montarArquivoSnapshots(keys){
+  const snaps = loadSnapshots(), ov = loadOperacoesOverrides();
+  const out = { app:'Painel de Compras — Casing Equipment', tipo:SNAPSHOTS_EXPORT_TIPO, formato:1, versao:APP_VERSAO, exportadoEm:new Date().toISOString(), snapshots:{}, overridesOperacoes:{} };
+  keys.forEach(k=>{ if(snaps[k]){ out.snapshots[k] = snaps[k]; if(ov[k] && Object.keys(ov[k]).length) out.overridesOperacoes[k] = ov[k]; } });
+  return out;
+}
+function exportarSnapshotsSelecionados(){
+  const keys = Array.from(document.querySelectorAll('#snapExportLista input:checked')).map(cb=>cb.value).sort();
+  if(!keys.length){ showAlert('Marque pelo menos um snapshot.', 'Exportar snapshots'); return; }
+  const dados = montarArquivoSnapshots(keys);
+  const nome = keys.length===1 ? 'snapshot_casing_'+keys[0]+'.json' : 'snapshots_casing_'+keys[0]+'_a_'+keys[keys.length-1]+'_('+keys.length+').json';
+  const blob = new Blob([JSON.stringify(dados)], { type:'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+  document.getElementById('snapExportModalBg').classList.remove('open');
+  showAlert(keys.length+' snapshot(s) exportado(s) em '+nome+': '+keys.join(', ')+'.', 'Exportar snapshots');
+  return dados;
+}
+// Lê os arquivos escolhidos e devolve {itens:[{key, snap, overrides, arquivo}], erros:[texto]} (mesma data em dois arquivos:
+// vale o último arquivo da lista).
+function extrairSnapshotsDeArquivos(lidos){
+  const porKey = new Map(), erros = [];
+  const chaveValida = k => /^\d{4}-(0[1-9]|1[0-2])(-\d{2})?$/.test(String(k||''));
+  lidos.forEach(({ nome, texto })=>{
+    let data;
+    try{ data = JSON.parse(texto); }catch(e){ erros.push(nome+': não é um arquivo .json válido.'); return; }
+    if(ehArquivoEarlForecast(data)){ erros.push(nome+': é o arquivo do EARL Forecast — ele vai em Carregar Dados › Forecast, junto com o ZMBL, o ZMQMV e o ZMS5.'); return; }
+    if(data && data.tipo===SNAPSHOTS_EXPORT_TIPO && data.snapshots && typeof data.snapshots==='object'){
+      let n = 0;
+      Object.keys(data.snapshots).forEach(k=>{
+        const sn = data.snapshots[k];
+        if(!chaveValida(k) || !sn || !sn.raw){ erros.push(nome+': snapshot "'+k+'" ignorado (data ou dados inválidos).'); return; }
+        porKey.set(k, { key:k, snap:sn, overrides:(data.overridesOperacoes||{})[k]||null, arquivo:nome }); n++;
+      });
+      if(!n) erros.push(nome+': nenhum snapshot válido no arquivo.');
+      return;
+    }
+    if(data && data.mesRef && data.raw){ // .json da ferramenta local
+      if(!chaveValida(data.mesRef)){ erros.push(nome+': campo "mesRef" inválido (esperado AAAA-MM ou AAAA-MM-DD).'); return; }
+      if(!data.raw.zmbl || !data.raw.zmqmv || !data.raw.zms5 || !((data.raw.operacoes && data.raw.darPorSonda) || data.raw.forecastJson)){ erros.push(nome+': snapshot da ferramenta local incompleto.'); return; }
+      porKey.set(data.mesRef, { key:data.mesRef, snap:{ generated_at:data.generated_at || new Date().toISOString(), materiais:[], divergencia:data.divergencia||[], raw:data.raw }, overrides:null, arquivo:nome });
+      return;
+    }
+    erros.push(nome+': arquivo não reconhecido (esperado um .json exportado em "⬇ Exportar snapshots" ou pela ferramenta local).');
+  });
+  return { itens: Array.from(porKey.values()).sort((a,b)=>a.key<b.key?-1:a.key>b.key?1:0), erros };
+}
+function lerArquivosSnapshots(input){
+  const arquivos = Array.from(input.files||[]);
+  input.value = '';
+  if(!arquivos.length) return;
+  Promise.all(arquivos.map(f=>new Promise(res=>{
+    const r = new FileReader();
+    r.onload = e=>res({ nome:f.name, texto:e.target.result });
+    r.onerror = ()=>res({ nome:f.name, texto:'' });
+    r.readAsText(f);
+  }))).then(lidos=>mostrarImportacaoSnapshots(extrairSnapshotsDeArquivos(lidos)));
+}
+function mostrarImportacaoSnapshots(res){
+  window._snapImportPendente = res.itens;
+  const salvos = loadSnapshots();
+  document.getElementById('snapImportErros').innerHTML = res.erros.length
+    ? '<div class="note-card" style="border-color:var(--red);color:var(--red);margin-bottom:6px">'+res.erros.map(t=>'⚠ '+escShop(t)).join('<br>')+'</div>' : '';
+  document.getElementById('snapImportLista').innerHTML = res.itens.length
+    ? res.itens.map((it,i)=>`<label class="snap-io-item"><input type="checkbox" data-i="${i}" checked onchange="atualizarResumoSnapshotsIO()"><span class="mono">${escShop(it.key)}</span><span class="snap-io-info">${escShop(infoSnapshotIO(it.snap))} · ${escShop(it.arquivo)}</span>${salvos[it.key]?'<span class="snap-io-aviso">substitui o salvo</span>':''}</label>`).join('')
+    : '<div class="muted" style="padding:10px 12px">Nenhum snapshot encontrado nos arquivos.</div>';
+  atualizarResumoSnapshotsIO();
+  document.getElementById('snapImportModalBg').classList.add('open');
+}
+function confirmarImportarSnapshots(){
+  const itens = window._snapImportPendente || [];
+  const escolhidos = Array.from(document.querySelectorAll('#snapImportLista input:checked')).map(cb=>itens[Number(cb.dataset.i)]).filter(Boolean);
+  if(!escolhidos.length){ showAlert('Marque pelo menos um snapshot.', 'Importar snapshots'); return; }
+  if(!loadCadastro().length){ showAlert('O Cadastro de Produtos está vazio. Cadastre os itens (aba Banco de Dados) antes de importar snapshots.', 'Importar snapshots'); return; }
+  const snaps = loadSnapshots(), ov = loadOperacoesOverrides();
+  escolhidos.forEach(it=>{
+    const sn = Object.assign({}, it.snap);
+    if(!Array.isArray(sn.materiais)) sn.materiais = [];
+    if(!Array.isArray(sn.divergencia)) sn.divergencia = [];
+    snaps[it.key] = sn;
+    if(it.overrides && Object.keys(it.overrides).length) ov[it.key] = it.overrides;
+  });
+  try{ saveSnapshots(snaps); }catch(e){ showAlert('Não foi possível salvar: armazenamento do navegador cheio.', 'Importar snapshots'); return; }
+  saveOperacoesOverrides(ov);
+  const falhas = [];
+  escolhidos.forEach(it=>{ try{ recalcularSnapshot(it.key, true); }catch(e){ falhas.push(it.key+' ('+e.message+')'); } });
+  const atual = loadSnapAtual();
+  if(!atual || !loadSnapshots()[atual]) saveSnapAtual(escolhidos[escolhidos.length-1].key);
+  document.getElementById('snapImportModalBg').classList.remove('open');
+  window._snapImportPendente = null;
+  loadSnapshotIntoView(loadSnapAtual());
+  renderSnapList();
+  showAlert(escolhidos.length+' snapshot(s) importado(s): '+escolhidos.map(it=>it.key).join(', ')+'. Recalculados com o Cadastro, as Variantes e os Parâmetros deste navegador.'+(falhas.length ? ' Não foi possível recalcular: '+falhas.join(', ')+'.' : ''), 'Importar snapshots');
+}
+
 async function processarSnapshot(){
   const mesRef = document.getElementById('snapMes').value; // "2026-07-15" — permite mais de um snapshot no mesmo mês
   document.getElementById('procMsg').textContent = 'Lendo arquivos...';
@@ -6083,7 +6307,7 @@ async function processarSnapshot(){
 
     // ---- Relatórios SAP: captura bruta (aba/linha do cabeçalho achadas pelo NOME das colunas) e agregação
     // pela MESMA função usada no recálculo (agregarRelatoriosSAP) ----
-    const rawZmbl = captureRelatorio('zmbl', wbZmbl, 'ZMBL — Estoque em Depósito');
+    const rawZmbl = captureRelatorio('zmbl', wbZmbl, 'ZMBL — Estoque em Almoxarifado');
     // ZMPOD e ZREC não são mais carregados (26/11/2026): pedidos em trânsito = Pedidos Enviados (controle manual).
     const rawZmpod = { titulo:'ZMPOD — Pedidos em Aberto (não usado)', headers:[], rows:[] };
     const rawZrec = { titulo:'ZREC — Em Trânsito (não usado)', headers:[], rows:[] };
@@ -7064,7 +7288,7 @@ function loadSnapshotIntoView(key){
 
 /* ===================== HUB DE RELATÓRIOS (somente leitura) ===================== */
 const HUB_REPORT_META = {
-  zmbl:  { code:'ZMBL',  titulo:'Estoque em Depósito' },
+  zmbl:  { code:'ZMBL',  titulo:'Estoque em Almoxarifado' },
   zmqmv: { code:'ZMQMV', titulo:'Consumo 12 Meses' },
   zms5:  { code:'ZMS5',  titulo:'Estoque por Sonda' },
   compiladoGeral: { code:'CG', titulo:'Compilado Geral (Consumo Previsto)' },
@@ -7986,7 +8210,7 @@ function renderTable(){
       <td class="mono muted">${fmt(m.quanto_comprar_base)}</td>
       <td class="mono muted">${m.idle_total ? '− '+fmt(m.idle_total) : '–'}</td>
       <td class="mono" style="font-weight:700" title="Compra (sem ocioso) ${fmt(m.quanto_comprar_base)} − ocioso em sonda ${fmt(m.idle_total)} (nunca abaixo de 0)">${fmt(m.quanto_comprar_novo)}</td>
-      <td><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">${m.baroid? '<span class="badge badge-blue">Fornecedor Interno</span>' : m.fabricacaoInterna? '<span class="badge badge-purple">Fabricação Interna</span>' : `<span class="badge ${st.cls==='muted'?'':st.cls}" style="${st.cls==='muted'?'background:var(--bg);color:var(--text3)':''}">${st.label}</span>`}<button type="button" class="est-pill" title="Ver a estratégia de reposição deste produto" onclick="event.stopPropagation();abrirEstrategiaProduto('${m.sap}')">📈 Estratégia</button></div></td>
+      <td><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">${m.baroid? '<span class="badge badge-blue">Fornecedor Interno</span>' : m.fabricacaoInterna? '<span class="badge badge-purple">Fabricação Interna</span>' : `<span class="badge ${st.cls==='muted'?'':st.cls}" style="${st.cls==='muted'?'background:var(--bg);color:var(--text3)':''}">${st.label}</span>${m.quanto_comprar_novo>0 ? badgeIndicacaoAir(m.sap) : ''}`}<button type="button" class="est-pill" title="Ver a estratégia de reposição deste produto" onclick="event.stopPropagation();abrirEstrategiaProduto('${m.sap}')">📈 Estratégia</button></div></td>
     `;
     tbody.appendChild(tr);
     const dr = document.createElement('tr'); dr.className='mat-detail';
@@ -8841,11 +9065,11 @@ function renderIndicadoresTab(){
   const algum = F.sondas || F.produtos || F.plantas || F.ini!==meses[0] || F.fim!==meses[11];
   document.getElementById('indFiltros').innerHTML = fxBoxPeriodo('ind')
     + fxBoxMulti('ind', 'produtos', 'Produto', fxOpcoesProdutos(), 'Todos os produtos')
-    + fxBoxMulti('ind', 'plantas', 'Planta (depósito)', S.plantas.map(p=>({ v:p, t:p })), 'Todas as plantas')
+    + fxBoxMulti('ind', 'plantas', 'Planta (almoxarifado)', S.plantas.map(p=>({ v:p, t:p })), 'Todas as plantas')
     + fxBoxMulti('ind', 'sondas', 'Sonda', fxSondasConhecidas().map(r=>({ v:r, t:r, sub:nomeSondaFx(r)||'' })), 'Todas as sondas')
     + fxBoxFonteSonda()
     + (algum ? `<button type="button" class="fx-limpar" onclick="fxLimpar('ind')">Limpar filtros</button>` : '');
-  document.getElementById('indFiltrosNota').innerHTML = `Projeção a partir da data do snapshot <b>${fmtDataCurta(S.asOf)}</b> (365 dias). <b>Planta</b> filtra o estoque do depósito (ZMBL); <b>Sonda</b> filtra o estoque nas sondas (${fxFonteTxt()}, chave "Inventário das sondas", a mesma do Plano de Compra), o consumo das operações e os gráficos por sonda — os pedidos não são por sonda e entram sempre. Valores = quantidade × COGS.`;
+  document.getElementById('indFiltrosNota').innerHTML = `Projeção a partir da data do snapshot <b>${fmtDataCurta(S.asOf)}</b> (365 dias). <b>Planta</b> filtra o estoque do almoxarifado (ZMBL); <b>Sonda</b> filtra o estoque nas sondas (${fxFonteTxt()}, chave "Inventário das sondas", a mesma do Plano de Compra), o consumo das operações e os gráficos por sonda — os pedidos não são por sonda e entram sempre. Valores = quantidade × COGS.`;
 
   const [t0, t1] = fxDiasDoPeriodo(S.asOf, S.H, F.ini, F.fim);
   const soma = (arr, a, b)=>{ let s = 0; for(let i=a;i<=b;i++) s += arr[i]; return s; };
@@ -8870,12 +9094,12 @@ function renderIndicadoresTab(){
   const detInventario = (dia)=>{
     const linhas = prodsF.map(p=>{ let a = p.ini; for(let i=0;i<=dia;i++) a = Math.max(0, a + p.recEnv[i] + p.recNovo[i] - p.cons[i]); return { ...p, qtd: a, valor: a*p.cogs }; }).filter(l=>l.valor>0 || l.qtd>0).sort((a,b)=>b.valor-a.valor);
     const tot = linhas.reduce((s,l)=>s+l.valor,0);
-    abrirDetalheRaioX('Inventário projetado em '+fmtDataCurta(addDiasUTC(S.asOf, dia)), `<div class="note-card" style="margin-bottom:10px">Estoque de cada produto no fim do dia (depósito + sondas + entradas − consumo previsto). Total: <b>${fmtMoney(tot)}</b>.</div>`
+    abrirDetalheRaioX('Inventário projetado em '+fmtDataCurta(addDiasUTC(S.asOf, dia)), `<div class="note-card" style="margin-bottom:10px">Estoque de cada produto no fim do dia (almoxarifado + sondas + entradas − consumo previsto). Total: <b>${fmtMoney(tot)}</b>.</div>`
       + htmlTabelaDetalheRaioX([{ t:'Produto', f:l=>`<a href="#" onclick="event.preventDefault();abrirEstrategiaProduto('${l.sap}')">${fxEsc(l.nome)}</a> <span class="mono muted" style="font-size:10.5px">(${l.sap})</span>` },
         { t:'Quantidade', f:l=>fmt(l.qtd)+' '+(l.unidade||''), num:true }, { t:'COGS', f:l=>l.cogs?fmtMoney(l.cogs):'–', num:true }, { t:'Valor', f:l=>l.valor?fmtMoney(l.valor):'–', num:true }], linhas, ['Total','','',fmtMoney(tot)]));
   };
   document.getElementById('indKpis').innerHTML =
-      kpi('dest', 'Inventário na data do snapshot', fxUsdB(S.valCom[0]), `depósito ${fxUsd(iniDep)} · sondas ${fxUsd(iniSonda)}`, ()=>detInventario(0))
+      kpi('dest', 'Inventário na data do snapshot', fxUsdB(S.valCom[0]), `almoxarifado ${fxUsd(iniDep)} · sondas ${fxUsd(iniSonda)}`, ()=>detInventario(0))
     + kpi('', 'Inventário no fim do período', fxUsdB(S.valCom[t1]), `${fmtDataCurta(addDiasUTC(S.asOf,t1))} · sem novos pedidos ${fxUsd(S.valSem[t1])}`, ()=>detInventario(t1))
     + kpi('', 'Entradas no período', fxUsdB(entEnv+entNovo), `já enviados ${fxUsd(entEnv)} · a pedir ${fxUsd(entNovo)}`, detEntradas)
     + kpi('', 'Consumo previsto no período', fxUsdB(consP), `${fxPeriodoTxt(F)} · operações do Forecast`)
@@ -8899,8 +9123,8 @@ function renderIndicadoresTab(){
   // ---- rankings ----
   const cor = { vermelho:'#CC0000', vinho:'#961B24', grafite:'#2A2F30', laranja:'#B4561E', escuro:'#720F1A' };
   const topProd = prodsF.map(p=>({ p, v:p.ini*p.cogs })).filter(x=>x.v>0).sort((a,b)=>b.v-a.v).slice(0,10);
-  document.getElementById('indTopProdSub').innerHTML = `Depósito${F.plantas?' (plantas do filtro)':''} + sondas (${fxFonteTxt()}) na data do snapshot × COGS. Clique para abrir a Estratégia do produto.`;
-  document.getElementById('indTopProd').innerHTML = `<div class="fx-bh">${htmlBarrasH(topProd.map(({p,v})=>({ nome:p.nome, valor:v, rotulo:fxUsd(v), titulo:`${p.nome} (${p.sap}) — ${fmt(p.ini)} ${p.unidade} (depósito ${fmt(p.depQ)} · sondas ${fmt(p.sondaQ)})`, acao:()=>abrirEstrategiaProduto(p.sap) })), cor.vermelho, S.temCogs?'Sem inventário.':'Cadastre o COGS para ver em US$.')}</div>`;
+  document.getElementById('indTopProdSub').innerHTML = `Almoxarifado${F.plantas?' (plantas do filtro)':''} + sondas (${fxFonteTxt()}) na data do snapshot × COGS. Clique para abrir a Estratégia do produto.`;
+  document.getElementById('indTopProd').innerHTML = `<div class="fx-bh">${htmlBarrasH(topProd.map(({p,v})=>({ nome:p.nome, valor:v, rotulo:fxUsd(v), titulo:`${p.nome} (${p.sap}) — ${fmt(p.ini)} ${p.unidade} (almoxarifado ${fmt(p.depQ)} · sondas ${fmt(p.sondaQ)})`, acao:()=>abrirEstrategiaProduto(p.sap) })), cor.vermelho, S.temCogs?'Sem inventário.':'Cadastre o COGS para ver em US$.')}</div>`;
   const est = inventarioSondaDados(CURRENT.raw);
   const sondaOk = r => !F.sondas || F.sondas.has(String(r).trim());
   const prodOk = s => !F.produtos || F.produtos.has(String(s));
@@ -9437,6 +9661,26 @@ function toggleDarRigFilter(rig){
 const STORE_KEY_PEDIDOS_DISPENSADOS = 'casing_pedidos_dispensados_v1';
 function loadPedidosDispensados(){ try{ return JSON.parse(localStorage.getItem(STORE_KEY_PEDIDOS_DISPENSADOS))||[]; }catch(e){ return []; } }
 function savePedidosDispensados(list){ localStorage.setItem(STORE_KEY_PEDIDOS_DISPENSADOS, JSON.stringify(list)); }
+// V2 (Casing): indicação de Air Consol pelo ESTOQUE ZERO no almoxarifado (não pelo estoque mínimo) — a mesma conta da
+// Estratégia (calcularEstrategiaProduto: semNovos/diaZeroAlmox/airIndicado), com os parâmetros salvos no Cadastro. Calculada
+// em sincronizarPedidosSugeridos para os produtos que o Plano pede e guardada em window._airAlmox (por SAP) para as telas.
+function indicacaoAirAlmox(sap){
+  let e = null;
+  try{ e = estrategiaPorCadastro(sap); }catch(err){ e = null; }
+  if(!e) return null;
+  return { airIndicado: !!e.airIndicado,
+    zeraEm: e.diaZeroAlmox!==null ? addDiasUTC(e.asOf, e.diaZeroAlmox) : null,
+    chegadaPrincipal: addDiasUTC(e.asOf, e.dHoje + e.LT), modalPrincipal: e.modalPrincipal, qtdPonte: e.qtdPonteAir };
+}
+function textoIndicacaoAir(info){
+  if(!info || !info.airIndicado) return '';
+  return 'O almoxarifado (sem pedidos novos) zera em '+fmtDataCurta(info.zeraEm)+', antes de um pedido '+(ESTRATEGIA_MODAL_LABEL[info.modalPrincipal]||info.modalPrincipal)+' feito hoje chegar ('+fmtDataCurta(info.chegadaPrincipal)+').';
+}
+function badgeIndicacaoAir(sap){
+  const info = (window._airAlmox||{})[String(sap)];
+  if(!info || !info.airIndicado) return '';
+  return `<span class="badge" style="background:#f3ecfb;color:#7b3fbf;border:1px solid #7b3fbf" title="${textoIndicacaoAir(info).replace(/"/g,'&quot;')}">✈ Air Consol</span>`;
+}
 function sincronizarPedidosSugeridos(){
   let pedidos = loadPedidos();
   const materiaisPorSap = {}; (CURRENT.materiais||[]).forEach(m=>{ materiaisPorSap[String(m.sap)]=m; });
@@ -9474,11 +9718,16 @@ function sincronizarPedidosSugeridos(){
   // Modal preferido do Cadastro (escolhido na Estratégia, 26/11/2026) vale como padrão; urgente continua indo de Air
   // Consol (a não ser produto de origem local).
   const cadPorSap = {}; loadCadastro().forEach(c=>{ cadPorSap[String(c.sap)] = c; });
+  // V2 (Casing, pedido do usuário): Air Consol só quando o almoxarifado ZERA antes do pedido pelo modal principal chegar
+  // (indicacaoAirAlmox — mesma conta da Estratégia). Antes: Air para todo produto "urgente" (cobertura < lead time).
+  window._airAlmox = {};
+  (CURRENT.materiais||[]).forEach(m=>{ if(m && m.quanto_comprar_novo>0) window._airAlmox[String(m.sap)] = indicacaoAirAlmox(m.sap); });
   const modalSugerido = m=>{
     const c = cadPorSap[String(m.sap)] || {};
     const pref = ['ocean','air','local'].includes(c.modalPreferido) ? c.modalPreferido : '';
     if(c.origem==='local') return pref || 'local';
-    return m.urgente ? 'air' : (pref || 'ocean');
+    const air = window._airAlmox[String(m.sap)];
+    return air && air.airIndicado ? 'air' : (pref || 'ocean');
   };
   const sugestaoDoPlano = m=> !(m && m.quanto_comprar_novo>0) ? null : {
     qtd: m.quanto_comprar_novo,
@@ -9621,9 +9870,8 @@ function renderPedidosTab(){
     const material = (CURRENT.materiais||[]).find(m=>String(m.sap)===String(p.sap));
     const badgePrincipal = p.alertaRuptura
       ? `<span class="badge" style="background:#ffe0e0;color:var(--red);border:1px solid var(--red);font-weight:700">⚠ Não chega a tempo (lead time ${material?.leadtime||0}d)</span>`
-      : material?.urgente
-      ? '<span class="badge badge-warn">Urgente — recomenda-se Air Consol</span>'
-      : '<span class="muted">Normal</span>';
+      : (material?.urgente ? '<span class="badge badge-warn">Urgente</span>' : (badgeIndicacaoAir(p.sap) ? '' : '<span class="muted">Normal</span>'))
+        + (p.origem==='plano' && badgeIndicacaoAir(p.sap) ? ' '+badgeIndicacaoAir(p.sap) : '');
     // O badge de urgência/ruptura tinha prioridade e escondia a origem manual — dois pedidos pro mesmo
     // produto (um manual, um automático) ficavam indistinguíveis na tela (ambos mostravam só "Urgente"),
     // parecendo uma duplicata sem explicação. Agora a tag "Manual" sempre aparece, junto do badge principal.
@@ -10197,7 +10445,7 @@ function calcularLinhasPrevisaoEmbarque(){
       if(!jobsDoRig.length) return;
       const saldoInicialDar = (invSonda[sap]||{})[rig] || 0;
       // V105: só o estoque retido para a cadeia de operações (firme ou contingência no Período de Ociosidade) fica a bordo;
-      // o ocioso volta ao depósito e a sobra da cadeia é liberada na última operação + Período de Ociosidade
+      // o ocioso volta ao almoxarifado e a sobra da cadeia é liberada na última operação + Período de Ociosidade
       const cas = cascataSondaComRetencao({ itens: itensCascataSonda(ops, sap, jobsDoRig, mesEfetivoEmbarqueTab, diasEmbarqueTab, loadSnapAtual()),
         meses: monthNums, ordemMes: chaveCronologicaMes, mesDeData: fabricaMesBareDeData(dataBaseSnapshot(loadSnapAtual())), estoque: saldoInicialDar,
         comBackup: comBackupNaSonda, diasOcioso: loadPeriodoOcioso(), diasEmbarque: diasEmbarqueTab, t0: dataBaseSnapshot(loadSnapAtual()).getTime() });
@@ -10223,7 +10471,7 @@ function _renderEmbarqueTabCorpo(linhas){
       <td class="mono">${monthLabel(r.mes)}</td>
       <td class="mono">${r.numOperacoes}</td>
       <td class="mono">${fmt(r.consumoTotal)}</td>
-      <td class="mono"${r.estoqueSonda!=null && r.ociosoSonda>0 ? ` title="Estoque na sonda ${fmt(r.estoqueSonda)}: ${fmt(r.retidoSonda)} fica a bordo para as operações (firme ou contingência) no Período de Ociosidade; ${fmt(r.ociosoSonda)} é ocioso e volta ao depósito" style="text-decoration:underline dotted"` : ''}>${fmt(r.saldoInicial)}</td>
+      <td class="mono"${r.estoqueSonda!=null && r.ociosoSonda>0 ? ` title="Estoque na sonda ${fmt(r.estoqueSonda)}: ${fmt(r.retidoSonda)} fica a bordo para as operações (firme ou contingência) no Período de Ociosidade; ${fmt(r.ociosoSonda)} é ocioso e volta ao almoxarifado" style="text-decoration:underline dotted"` : ''}>${fmt(r.saldoInicial)}</td>
       <td class="mono">${fmt(r.necessidade)}</td>
       <td class="mono" style="font-weight:700;color:${r.embarque>0?'var(--red)':'var(--text3)'}">${r.embarque>0? fmt(r.embarque) : '–'}</td>
       <td class="mono" style="color:${corSaldo}">${fmt(r.saldoFinal)}</td>
@@ -11484,7 +11732,7 @@ function preencherNomeContato(){
   if(contato) document.getElementById('sfDestinatarioNome').value = contato.nome;
 }
 // Componentes que o Shop precisa separar para montar `quantidade` unidades do conjunto (quantidade × qtd por conjunto),
-// com o estoque disponível no depósito do snapshot ativo (só para conferência).
+// com o estoque disponível no almoxarifado do snapshot ativo (só para conferência).
 function componentesMontagemShop(grupo, quantidade){
   return (grupo.itens||[]).map(it=>{
     const porConjunto = qtdPorConjuntoShop(it);
@@ -11532,7 +11780,7 @@ function atualizarCalculoFabricacao(){
   document.getElementById('sfGerarBtn').disabled = false;
   if(!grupo || quantidade<=0){ box.style.display='none'; return; }
   const comps = componentesMontagemShop(grupo, quantidade);
-  document.getElementById('sfComposicaoWrap').innerHTML = `<div class="tbl-wrap"><table><thead><tr><th style="text-align:left">Componente</th><th>SAP</th><th>Qtd por conjunto</th><th>Separar</th><th>Disponível no depósito</th></tr></thead><tbody>${
+  document.getElementById('sfComposicaoWrap').innerHTML = `<div class="tbl-wrap"><table><thead><tr><th style="text-align:left">Componente</th><th>SAP</th><th>Qtd por conjunto</th><th>Separar</th><th>Disponível no almoxarifado</th></tr></thead><tbody>${
     comps.map(c=>{
       const falta = c.disponivel!=null && c.total>c.disponivel;
       return `<tr><td>${escShop(c.nome)}</td><td class="mono">${escShop(c.sap)}</td><td class="mono">${fmtQtdShop(c.porConjunto)} ${escShop(c.unidade)}</td><td class="mono" style="font-weight:700">${fmtQtdShop(c.total)} ${escShop(c.unidade)}</td><td class="mono"${falta?' style="color:var(--redtext);font-weight:700"':''}>${c.disponivel==null?'–':fmtQtdShop(c.disponivel)+' '+escShop(c.unidade)}${falta?' ⚠':''}</td></tr>`;
@@ -11541,7 +11789,7 @@ function atualizarCalculoFabricacao(){
   const alerta = document.getElementById('sfAlertaComposicao');
   if(faltando.length){
     alerta.style.display = 'block'; alerta.style.background='var(--red-bg)'; alerta.style.color='var(--redtext)'; alerta.style.borderColor='var(--red)';
-    alerta.innerHTML = '⚠ O depósito (snapshot ativo) não tem o suficiente de: '+faltando.map(c=>escShop(c.nome)+' (falta '+fmtQtdShop(c.total-c.disponivel)+' '+escShop(c.unidade)+')').join('; ')+'. A solicitação pode ser gerada mesmo assim.';
+    alerta.innerHTML = '⚠ O almoxarifado (snapshot ativo) não tem o suficiente de: '+faltando.map(c=>escShop(c.nome)+' (falta '+fmtQtdShop(c.total-c.disponivel)+' '+escShop(c.unidade)+')').join('; ')+'. A solicitação pode ser gerada mesmo assim.';
   } else alerta.style.display = 'none';
   box.style.display = 'block';
 }
@@ -12487,6 +12735,36 @@ function atualizarCadastroInicial(){
 /* ===================== SEED INICIAL DE VARIANTES (Banco_de_Dados_-_Quimicos_COMPLETO) ===================== */
 const VARIANTES_SEED_KEY = 'casing_variantes_seed_v1_done';
 const VARIANTES_SEED_DATA = []; // Casing: sem variantes de fábrica — o usuário cadastra na grade de Variantes
+// V2 (pedido do usuário: "copie os casings que estão no cadastro também nas variantes de produto"): cada item do Cadastro
+// vira uma variante de si mesmo (SAP = SAP, descrição e unidade do Cadastro, fator 1, classificado no próprio SAP). Só inclui
+// quem ainda não tem uma linha nas Variantes com o mesmo SAP — nunca altera nem apaga as existentes. Roda uma vez no INIT
+// (VARIANTES_DO_CADASTRO_KEY), ao incluir itens do EARL no Cadastro e pelo botão "⇣ Copiar do Cadastro" da grade.
+const VARIANTES_DO_CADASTRO_KEY = 'casing_variantes_do_cadastro_v1_done';
+function copiarCadastroParaVariantes(saps){
+  const filtro = saps ? new Set(saps.map(x=>String(x).trim())) : null;
+  const vars = loadVariantes();
+  const jaTem = new Set(vars.map(v=>String(v.sap||'').trim()));
+  let n = 0;
+  loadCadastro().forEach(p=>{
+    const sap = String(p.sap||'').trim();
+    if(!sap || jaTem.has(sap) || (filtro && !filtro.has(sap))) return;
+    vars.push({ _id: uid(), sap, descricaoSap: p.nome||'', unidadeSap: p.unidade||'', cogs: 0, fator: 1, classificacao: sap });
+    jaTem.add(sap); n++;
+  });
+  if(n){ saveVariantes(vars); resetVariantCache(); resetConversaoCache(); }
+  return n;
+}
+function copiarCadastroParaVariantesInicial(){
+  if(localStorage.getItem(VARIANTES_DO_CADASTRO_KEY)) return;
+  copiarCadastroParaVariantes();
+  localStorage.setItem(VARIANTES_DO_CADASTRO_KEY, '1');
+}
+function copiarCadastroParaVariantesTela(){
+  const n = copiarCadastroParaVariantes();
+  if(document.getElementById('tbodyVariantes')) renderVariantesTable();
+  if(n) marcarBancoDeDadosAlterado();
+  showAlert(n ? n+' item(ns) do Cadastro copiado(s) para as Variantes (classificado(s) neles mesmos).' : 'Todos os itens do Cadastro já estão nas Variantes.', 'Copiar do Cadastro');
+}
 function seedVariantesIniciais(){
   if(localStorage.getItem(VARIANTES_SEED_KEY)) return;
   const cad = loadCadastro();
@@ -12653,6 +12931,20 @@ function wireGlobalScrollbar(){
 
 // Dicionário do painel (pt → [en, es]); entradas iguais às do EARL Forecast V21 reaproveitadas de lá
 const I18N_DIC = {
+  "Exportar snapshots":["Export snapshots","Exportar snapshots"],
+  "Importar snapshots":["Import snapshots","Importar snapshots"],
+  "Exportar snapshots para um arquivo .json — escolha um ou vários":["Export snapshots to a .json file — pick one or several","Exportar snapshots a un archivo .json — elija uno o varios"],
+  "Importar snapshots de um ou mais arquivos .json (exportados por este painel ou pela ferramenta local)":["Import snapshots from one or more .json files (exported by this panel or by the local tool)","Importar snapshots de uno o más archivos .json (exportados por este panel o por la herramienta local)"],
+  "em uso":["in use","en uso"],
+  "substitui o salvo":["replaces the saved one","reemplaza el guardado"],
+  "Nenhum snapshot encontrado nos arquivos.":["No snapshot found in the files.","Ningún snapshot encontrado en los archivos."],
+  "⇣ Copiar do Cadastro":["⇣ Copy from the Registry","⇣ Copiar del Registro"],
+  "Inclui nas Variantes, classificado nele mesmo, cada item do Cadastro que ainda não tem uma linha aqui com o próprio SAP (não altera as linhas que já existem)":["Adds to the Variants, classified as itself, each Registry item that has no row here with its own SAP yet (existing rows are not changed)","Incluye en las Variantes, clasificado en sí mismo, cada ítem del Registro que aún no tiene una fila aquí con su propio SAP (no cambia las filas existentes)"],
+  "Baixa a planilha dos produtos cadastrados (respeita os filtros da tabela) — dá para editar e trazer de volta por ⬆ Inserir dados (Excel)":["Downloads the spreadsheet of the registered products (follows the table filters) — you can edit it and bring it back with ⬆ Insert data (Excel)","Descarga la planilla de los productos registrados (respeta los filtros de la tabla) — se puede editar y traer de vuelta con ⬆ Insertar datos (Excel)"],
+  "Air Consol indicado":["Air Consol recommended","Air Consol indicado"],
+  "o almoxarifado zera antes desta chegada":["the warehouse runs out before this arrival","el almacén se agota antes de esta llegada"],
+  "Lead Time (dias)":["Lead Time (days)","Lead Time (días)"],
+  "Manufatura":["Manufacturing","Manufactura"],
   "(365 dias).":["(365 days).","(365 días)."],
   "(sem ocioso) −":["(w/o idle) −","(sin ocioso) −"],
   "+ Adicionar item":["+ Add item","+ Agregar ítem"],
@@ -12822,8 +13114,8 @@ const I18N_DIC = {
   "Estoque SAP":["SAP stock","Stock SAP"],
   "Estoque de Segurança":["Safety Stock","Stock de Seguridad"],
   "Estoque de segurança":["Safety stock","Stock de seguridad"],
-  "Estoque depósito":["Warehouse stock","Stock depósito"],
-  "Estoque em depósito":["Warehouse stock","Stock en depósito"],
+  "Estoque almoxarifado":["Warehouse stock","Stock almacén"],
+  "Estoque em almoxarifado":["Warehouse stock","Stock en almacén"],
   "Estoque mín.":["Min. stock","Stock mín."],
   "Estoque mínimo":["Minimum stock","Stock mínimo"],
   "Estoque ocioso em sonda":["Idle stock on rigs","Stock ocioso en sonda"],
@@ -12831,7 +13123,7 @@ const I18N_DIC = {
   "Estoque parado em sondas sem operação prevista — descontado da compra":["Stock sitting on rigs with no planned job — deducted from the purchase","Stock parado en sondas sin operación prevista — descontado de la compra"],
   "Estoque por sonda (SAP)":["Stock by rig (SAP)","Stock por sonda (SAP)"],
   "Estoque projetado (com a estratégia)":["Projected stock (with the strategy)","Stock proyectado (con la estrategia)"],
-  "Estoque total — depósito + sondas (com a estratégia)":["Total stock — warehouse + rigs (with the strategy)","Stock total — depósito + sondas (con la estrategia)"],
+  "Estoque total — almoxarifado + sondas (com a estratégia)":["Total stock — warehouse + rigs (with the strategy)","Stock total — almacén + sondas (con la estrategia)"],
   "Estoque total sem pedidos novos":["Total stock without new orders","Stock total sin pedidos nuevos"],
   "Estoque total só com os pedidos já feitos (sem os projetados)":["Total stock with orders already placed only (no projected orders)","Stock total solo con los pedidos ya hechos (sin los proyectados)"],
   "▲ Montagem projetada (Shop)":["▲ Projected assembly (Shop)","▲ Montaje proyectado (Shop)"],
@@ -12847,14 +13139,14 @@ const I18N_DIC = {
   "Consumo deste componente":["Use of this component","Consumo de este componente"],
   "Qtd por conjunto":["Qty per assembly","Cant. por conjunto"],
   "Quantidade montada":["Assembled quantity","Cantidad montada"],
-  "Estoque no depósito (atende os embarques — decide os pedidos)":["Warehouse stock (serves the shipments — drives the orders)","Stock en el depósito (atiende los embarques — define los pedidos)"],
-  "Estoque mínimo (depósito)":["Minimum stock (warehouse)","Stock mínimo (depósito)"],
-  "Ponto de pedido (depósito)":["Reorder point (warehouse)","Punto de pedido (depósito)"],
+  "Estoque no almoxarifado (atende os embarques — decide os pedidos)":["Warehouse stock (serves the shipments — drives the orders)","Stock en el almacén (atiende los embarques — define los pedidos)"],
+  "Estoque mínimo (almoxarifado)":["Minimum stock (warehouse)","Stock mínimo (almacén)"],
+  "Ponto de pedido (almoxarifado)":["Reorder point (warehouse)","Punto de pedido (almacén)"],
   "Demanda de embarque (semanal)":["Shipment demand (weekly)","Demanda de embarque (semanal)"],
   "Estoque total hoje":["Total stock today","Stock total hoy"],
-  "Em mãos (depósito)":["On hand (warehouse)","En mano (depósito)"],
-  "Depósito abaixo do mínimo em":["Warehouse below the minimum on","Depósito por debajo del mínimo el"],
-  "Depósito sem estoque p/ embarque em":["Warehouse out of stock for shipments on","Depósito sin stock para embarque el"],
+  "Em mãos (almoxarifado)":["On hand (warehouse)","En mano (almacén)"],
+  "Almoxarifado abaixo do mínimo em":["Warehouse below the minimum on","Almacén por debajo del mínimo el"],
+  "Almoxarifado sem estoque p/ embarque em":["Warehouse out of stock for shipments on","Almacén sin stock para embarque el"],
   "Estoque total < 0 em":["Total stock < 0 on","Stock total < 0 el"],
   "Estoque sem pedidos novos":["Stock without new orders","Stock sin pedidos nuevos"],
   "Estoque nas sondas":["Stock on the rigs","Stock en las sondas"],
@@ -13012,7 +13304,7 @@ const I18N_DIC = {
   "Período de Ociosidade (dias)":["Idle Period (days)","Período de Ociosidad (días)"],
   "Plano de Compra":["Purchase Plan","Plan de Compra"],
   "Planta":["Plant","Planta"],
-  "Planta (depósito)":["Plant (warehouse)","Planta (depósito)"],
+  "Planta (almoxarifado)":["Plant (warehouse)","Planta (almacén)"],
   "Planta Dest.":["Dest. Plant","Planta Dest."],
   "Plantas":["Plants","Plantas"],
   "Ponto de pedido":["Reorder point","Punto de pedido"],
@@ -13162,7 +13454,7 @@ const I18N_DIC = {
   "Referência (OS / lote)":["Reference (WO / batch)","Referencia (OS / lote)"],
   "Observação (opcional)":["Note (optional)","Observación (opcional)"],
   "Separar":["Pick","Separar"],
-  "Disponível no depósito":["Available in the warehouse","Disponible en el depósito"],
+  "Disponível no almoxarifado":["Available in the warehouse","Disponible en el almacén"],
   "Gerar e-mail de ajuste":["Generate adjustment e-mail","Generar e-mail de ajuste"],
   "🔩 Componentes enviados":["🔩 Components sent","🔩 Componentes enviados"],
   "✓ montado no Shop":["✓ assembled at the Shop","✓ montado en el Shop"],
@@ -13338,6 +13630,16 @@ const I18N_DIC = {
 // Notas de ajuda (.note-card): traduzidas como um BLOCO — se algum pedaço da nota não tiver tradução, a nota inteira
 // fica em português (evita parágrafo meio traduzido). Pedaços próprios das notas ficam aqui, separados do dicionário geral.
 const I18N_NOTAS = {
+  "Marque um ou vários snapshots: sai":["Pick one or several snapshots: you get","Marque uno o varios snapshots: sale"],
+  "um arquivo .json":["one .json file","un archivo .json"],
+  "com todos eles — os relatórios (ZMBL, ZMQMV, ZMS5), as operações do Forecast e as edições de risco/contingência de cada um. Para abrir em outro computador ou navegador, use":["with all of them — the reports (ZMBL, ZMQMV, ZMS5), the Forecast jobs and the risk/contingency edits of each one. To open it on another computer or browser, use","con todos ellos — los informes (ZMBL, ZMQMV, ZMS5), las operaciones del Forecast y las ediciones de riesgo/contingencia de cada uno. Para abrirlo en otra computadora o navegador, use"],
+  "⬆ Importar snapshots":["⬆ Import snapshots","⬆ Importar snapshots"],
+  "no topo.":["at the top.","arriba."],
+  "Snapshots encontrados nos arquivos. Os marcados são gravados neste navegador e":["Snapshots found in the files. The checked ones are saved in this browser and","Snapshots encontrados en los archivos. Los marcados se guardan en este navegador y se"],
+  "recalculados com o Cadastro, as Variantes e os Parâmetros daqui":["recalculated with the Registry, Variants and Parameters of this browser","recalculan con el Registro, las Variantes y los Parámetros de aquí"],
+  ". Um snapshot com a mesma data de um já salvo":[". A snapshot with the same date as a saved one",". Un snapshot con la misma fecha que uno ya guardado"],
+  "substitui":["replaces","reemplaza"],
+  "o salvo.":["it.","al guardado."],
   "Para cada operação do mês, em ordem cronológica, a necessidade a bordo é o consumo acumulado até ali + o pior cenário da própria operação: o maior entre o":["For each job of the month, in chronological order, the on-board need is the consumption accumulated so far + the job’s own worst case: the larger of the", "Para cada operación del mes, en orden cronológico, la necesidad a bordo es el consumo acumulado hasta allí + el peor escenario de la propia operación: el mayor entre el"],
   "firme × (1 + backup)":["firm × (1 + backup)", "firme × (1 + backup)"],
   "(backup de 100% com Back Up = Sim ou sonda BU) e a":["(100% backup with Backup = Yes or BU rig) and the", "(backup del 100% con Back Up = Sí o sonda BU) y la"],
@@ -13389,6 +13691,12 @@ const RX_MES = '(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)';
 function i18nMes(m, ano){ const t = I18N_MESES[m.toLowerCase()]; if(!t) return m+'/'+ano; let s = I18N_LANG==='es' ? t[1] : t[0]; if(m[0]===m[0].toLowerCase()) s = s.toLowerCase(); return s+'/'+ano; }
 // regras: [regex, (m, L) => texto] — L(en, es) escolhe pelo idioma
 const I18N_REGRAS = [
+  [/^(\d+) selecionado\(s\)$/, (m,L)=>m[1]+L(' selected',' seleccionado(s)')],
+  [/^⬇ Exportar \((\d+)\)$/, (m,L)=>L('⬇ Export (','⬇ Exportar (')+m[1]+')'],
+  [/^⬆ Importar \((\d+)\)$/, (m,L)=>L('⬆ Import (','⬆ Importar (')+m[1]+')'],
+  [/^O almoxarifado \(sem pedidos novos\) zera em (\S+), antes de um pedido (.+) feito hoje chegar \((\S+)\)\.$/, (m,L)=>L('The warehouse (without new orders) runs out on '+m[1]+', before an order placed today by '+m[2]+' can arrive ('+m[3]+').','El almacén (sin pedidos nuevos) se agota el '+m[1]+', antes de que llegue un pedido '+m[2]+' hecho hoy ('+m[3]+').')],
+  [/^(\d+) itens · (\d+) operações(.*)$/, (m,L)=>m[1]+L(' items · ',' ítems · ')+m[2]+L(' jobs',' operaciones')+i18nResto(m[3])],
+  [/^(\d+) operações(.*)$/, (m,L)=>m[1]+L(' jobs',' operaciones')+i18nResto(m[2])],
   [/^(\d+) pedido\(s\) fechado\(s\) com sucesso\. As quantidades já entram no Plano de Compra, na coluna "− Pedidos enviados"\.$/, (m,L)=>L(m[1]+' order(s) closed. The quantities are already in the Purchase Plan, in the "− Sent orders" column.', m[1]+' pedido(s) cerrado(s). Las cantidades ya entran en el Plan de Compra, en la columna "− Pedidos enviados".')], // V107
   [/^Total do pedido a realizar \((\d+) (?:item|itens)\)$/, (m,L)=>L('Total of orders to place ('+m[1]+' item'+(m[1]==='1'?'':'s')+')','Total del pedido a realizar ('+m[1]+' ítem'+(m[1]==='1'?'':'s')+')')],
   [/^Total dos pedidos enviados \((\d+) (?:item|itens)\)$/, (m,L)=>L('Total of orders sent ('+m[1]+' item'+(m[1]==='1'?'':'s')+')','Total de los pedidos enviados ('+m[1]+' ítem'+(m[1]==='1'?'':'s')+')')],
@@ -13564,8 +13872,16 @@ function renderLangFlags(){
    das versões V97–V107 dos químicos continua no repositório painel-compras-quimicos). APP_VERSAO aparece no topo (clique =
    histórico), no título da aba do navegador e na faixa "Gerado em" das exportações.
    A cada entrega com mudança no app: somar 1 (V2, V3...) e acrescentar a entrada no topo de APP_HISTORICO. */
-const APP_VERSAO = 'V1';
+const APP_VERSAO = 'V2';
 const APP_HISTORICO = [
+  { v:'V2', data:'10/12/2026', itens:[
+    'Air Consol pelo estoque ZERO no almoxarifado (não mais pelo estoque mínimo): no Plano de Compra e em Pedidos a Realizar, a sugestão vai por Air Consol só quando o almoxarifado, sem pedidos novos, zera antes de um pedido feito hoje pelo modal principal (Ocean) chegar — selo "✈ Air Consol" com a data em que zera. Na Estratégia, o card do Air mostra só o que falta para o almoxarifado não zerar até a chegada do Ocean, com o aviso "Air Consol indicado". O estoque mínimo continua valendo para os pedidos Ocean.',
+    '"Depósito" passou a se chamar "Almoxarifado" em todo o painel (e "almacén" em espanhol).',
+    'Banco de Dados › Cadastro: "⬇ Exportar Excel" baixa a planilha dos produtos cadastrados (com origem, cobertura, embalagem e modal preferido); a planilha pode ser editada e trazida de volta por "⬆ Inserir dados (Excel)".',
+    'A aba Indicadores passou a ser a primeira da barra.',
+    'Barra superior: "⬇ Exportar snapshots" (escolha um ou vários — sai um único .json com os relatórios, as operações e as edições de risco/contingência) e "⬆ Importar snapshots" (um ou vários arquivos de uma vez, inclusive os da ferramenta local; os snapshots são recalculados com o Cadastro deste navegador).',
+    'Os itens do Cadastro foram copiados para as Variantes de Produto (cada um classificado nele mesmo); os itens incluídos do EARL também entram nas Variantes, e a grade ganhou "⇣ Copiar do Cadastro".',
+  ]},
   { v:'V1', data:'10/12/2026', itens:[
     'Painel de Compras de Casing Equipment, criado a partir do Painel de Compras de Químicos V107: mesmos relatórios do SAP (ZMBL, ZMQMV, ZMS5), mesmo arquivo de operações (EARL Forecast .json ou a planilha do Forecast) e os mesmos cálculos — Plano de Compra, Pedidos, Previsão de Embarque, Demanda, Estratégia de reposição, DAR, Raio-X, Indicadores e Comparação.',
     'EARL Forecast (.json): o consumo previsto de cada operação vem do Casing Equipment da operação (casingNeeds), e não mais dos químicos (chems); firme/contingência e risco seguem a mesma regra. O estoque das sondas (DAR) vem da contagem mais recente de cada sonda (invSondas), lida pelo SAP de cada item.',
@@ -13589,6 +13905,7 @@ bootstrapSnapshots().then(()=>{
   atualizarAvisoBancoPendente();
   atualizarCadastroInicial();
   seedVariantesIniciais();
+  copiarCadastroParaVariantesInicial(); // V2: cada item do Cadastro também nas Variantes (uma vez)
   aplicarLbpProdutosCollapse(localStorage.getItem(STORE_KEY_LPM_COLAPSADO)==='1');
   aplicarTodosColapsosSalvos();
   seedConversoesIniciais();

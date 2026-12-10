@@ -29,7 +29,7 @@ const path = require('path');
   ok('Total = depósito + sondas em todos os dias', r.somaOk, r);
   ok('Pedidos continuam pela demanda de embarque no depósito (projeta pedidos)', r.projetadosAntes.length > 0, r);
   await page.evaluate(sap => abrirEstrategiaProduto(sap), SAP.A); await page.waitForTimeout(500);
-  const t = await page.evaluate(() => { const b = document.getElementById('evEstrategiaBody'); return { kpi: /Estoque total hoje\s*1\.850/.test(b.textContent), leg: /Estoque total — depósito \+ sondas/.test(b.textContent) && /Estoque no depósito \(atende os embarques/.test(b.textContent), linha: !!b.querySelector('polyline[stroke-width="2.4"]') }; });
+  const t = await page.evaluate(() => { const b = document.getElementById('evEstrategiaBody'); return { kpi: /Estoque total hoje\s*1\.850/.test(b.textContent), leg: /Estoque total — almoxarifado \+ sondas/.test(b.textContent) && /Estoque no almoxarifado \(atende os embarques/.test(b.textContent), linha: !!b.querySelector('polyline[stroke-width="2.4"]') }; });
   ok('Tela: KPI "Estoque total hoje 1.850", legenda e linha principal do total', t.kpi && t.leg && t.linha, t);
   await page.screenshot({ path: path.join(OUT, 'v100_estrategia.png') });
   ok('Sem erros de JavaScript', erros.length === 0, erros);

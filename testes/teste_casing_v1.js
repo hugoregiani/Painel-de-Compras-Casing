@@ -24,12 +24,12 @@ const fecharModais = page => page.evaluate(() => document.querySelectorAll('.mod
     await page.waitForFunction(() => typeof window.loadCadastro === 'function'); await page.waitForTimeout(800);
     const r = await page.evaluate(() => { const c = loadCadastro(); const ks = Object.keys(localStorage);
       return { n: c.length, todosEA: c.every(p => p.unidade === 'EA'), primeiro: (c.find(p => p.sap === '103101982') || {}).nome, leadZero: c.every(p => !p.leadtime && !p.safety),
-        semCompras: !ks.some(k => k.startsWith('compras_')), comCasing: ks.filter(k => k.startsWith('casing_')).length, variantes: loadVariantes().length, lbp: loadLbpProdutos().length,
+        semCompras: !ks.some(k => k.startsWith('compras_')), comCasing: ks.filter(k => k.startsWith('casing_')).length, variantes: loadVariantes().length, varProprias: loadVariantes().filter(v => String(v.classificacao) === String(v.sap)).length, versao: APP_VERSAO, lbp: loadLbpProdutos().length,
         titulo: document.title, badge: document.getElementById('appVersaoBadge').textContent, abas: [...document.querySelectorAll('button.tab')].map(b => b.textContent.trim()) }; });
     ok('App limpo: Cadastro = banco de Casing do EARL (101 itens, todos EA, lead time/estoque mínimo a preencher)', r.n === 101 && r.todosEA && r.leadZero && /^ASSY BAF,BYP,9-5\/8/.test(r.primeiro), r);
     ok('Dados no navegador só com chaves casing_ (nada compras_ — não mistura com o painel de químicos)', r.semCompras && r.comCasing > 0, r);
-    ok('Sem variantes e sem conjuntos do Shop pré-cadastrados', r.variantes === 0 && r.lbp === 0, r);
-    ok('Título e versão: "Casing Equipment · V1"; aba Shop no lugar da LBP', /Casing Equipment · V1$/.test(r.titulo) && r.badge === 'V1' && r.abas.includes('Shop') && !r.abas.includes('LBP'), r);
+    ok('Variantes = os 101 itens do Cadastro, cada um classificado nele mesmo (V2); nenhum conjunto do Shop pré-cadastrado', r.variantes === 101 && r.varProprias === 101 && r.lbp === 0, r);
+    ok('Título e versão atuais (Casing Equipment · V…); aba Shop no lugar da LBP', r.titulo.endsWith('Casing Equipment · ' + r.versao) && r.badge === r.versao && r.abas.includes('Shop') && !r.abas.includes('LBP'), r);
     ok('App limpo sem erros de JavaScript', erros.length === 0, erros);
     await browser.close();
   }

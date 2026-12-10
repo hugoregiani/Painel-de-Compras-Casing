@@ -5,7 +5,7 @@
 > mexer na ferramenta local, `ferramenta-local/processar_snapshot.js` e `ferramenta-local/processar_mes.bat`.
 > Se a conversa nova tiver acesso ao GitHub, basta indicar o repositório e o branch abaixo.
 
-**Última atualização:** 10/12/2026 — **V1** (primeira versão do painel de Casing): painel criado a partir do Painel de Compras de Químicos **V107**. Lê o Casing do .json do EARL Forecast (`casingNeeds` das operações e inventário das sondas), Banco de Dados de Casing (101 itens do EARL), a LBP virou **Shop** (montagem de 1 a 3 componentes em um conjunto) e os dados ficam separados dos químicos (chaves `casing_`).
+**Última atualização:** 10/12/2026 — **V2**: Air Consol só quando o **almoxarifado zera** antes do Ocean chegar (não mais pelo estoque mínimo), "Depósito" virou "Almoxarifado", exportar o Cadastro em Excel, aba Indicadores em primeiro, importar/exportar vários snapshots pela barra superior e os itens do Cadastro copiados para as Variantes. Antes, no mesmo dia — **V1** (primeira versão do painel de Casing): painel criado a partir do Painel de Compras de Químicos **V107**. Lê o Casing do .json do EARL Forecast (`casingNeeds` das operações e inventário das sondas), Banco de Dados de Casing (101 itens do EARL), a LBP virou **Shop** (montagem de 1 a 3 componentes em um conjunto) e os dados ficam separados dos químicos (chaves `casing_`).
 
 ---
 
@@ -17,6 +17,24 @@ Estou continuando o desenvolvimento do **Painel de Compras de Casing Equipment**
 - **Documentação técnica completa:** `CLAUDE.md`. A **§0** resume o que muda em relação aos químicos (leia primeiro). A **§8** lista as regras de negócio confirmadas comigo (não mude sem eu pedir). A **§9.1** descreve o Shop. A **§10** cobre as convenções de código.
 - **Dados:** snapshots ficam em IndexedDB (`casing_idb_v1`, `casing_snapshots_v1`). Cadastro, Variantes, Conversões, Pedidos, Shop e Parâmetros ficam em `localStorage` (prefixo **`casing_`**), separados do painel de químicos (`compras_`).
 - **Ferramenta local** (`ferramenta-local/`): script Node (`processar_snapshot.js` + `processar_mes.bat`). Lê os arquivos do mês em `entrada/AAAA-MM-DD/`, faz só a extração bruta e gera `saida/AAAA-MM-DD.json` para importar em Carregar Dados. Ainda não lê o .json do EARL (o .json vai direto no slot Forecast do painel).
+
+## O que a V2 fez (10/12/2026, 2ª entrega)
+
+**Pedido do usuário:** "Nas estratégias e no painel de compras, indique compra no modal aéreo considerando estoque zero no depósito ao invés do estoque mínimo. Troque o nome Depósito por Almoxarifado. Inclua uma opção para exportar a planilha dos produtos cadastrados. Mude a posição da aba de indicadores para primeiro. Crie botões na barra superior para importar/exportar os snapshots. Permita que seja exportado/importado vários de uma vez. Copie os casings que estão no cadastro também nas variantes de Produto."
+
+1. **Air Consol pelo estoque zero no almoxarifado (CLAUDE.md §0.1 e §8.34).** O Air é indicado só quando o almoxarifado, sem nenhum pedido novo, zera antes de um pedido Ocean feito hoje chegar.
+   - **Plano de Compra:** a sugestão em Pedidos a Realizar vai por Air nesse caso, com a quantidade inteira do Plano. Aparece o selo "✈ Air Consol" com a data em que o almoxarifado zera. Antes, ia por Air todo produto "urgente".
+   - **Estratégia:** o card do Air pede só a ponte até o Ocean chegar, sem o estoque mínimo, e aparece o aviso "Air Consol indicado". O estoque mínimo continua valendo para os pedidos Ocean.
+2. **"Depósito" → "Almoxarifado"** em toda a tela; em espanhol, "almacén".
+3. **Cadastro › "⬇ Exportar Excel":** baixa a planilha dos produtos cadastrados com todos os parâmetros. A mesma planilha volta por "⬆ Inserir dados (Excel)".
+4. **Indicadores é a 1ª aba.** O painel continua abrindo no Plano de Compra.
+5. **Barra superior — "⬇ Exportar snapshots" / "⬆ Importar snapshots":**
+   - **Exportar:** escolhe um ou vários snapshots e sai um .json só, com as edições de risco/contingência.
+   - **Importar:** aceita vários arquivos de uma vez, inclusive o .json da ferramenta local.
+   - Os snapshots importados são recalculados com o Cadastro do navegador. Uma data já salva é substituída, com aviso antes.
+6. **Variantes:** cada item do Cadastro ganhou a sua linha nas Variantes, classificada nele mesmo. Isso rodou uma vez e não altera as linhas que já existiam. Itens incluídos do EARL também entram, e a grade ganhou "⇣ Copiar do Cadastro".
+
+**Testes da V2:** `teste_casing_v2.js` (29, novo) + todas as suítes anteriores = **420 verificações, todas passando**. A simulação com o arquivo real continua sem rodar (falta o .json real do EARL com Casing).
 
 ## O que a V1 fez (10/12/2026)
 
@@ -32,6 +50,11 @@ Estou continuando o desenvolvimento do **Painel de Compras de Casing Equipment**
 
 ## Pendências e pontos em aberto (perguntar ao usuário)
 
+- **Air Consol (V2) — confirmar com o usuário:**
+  - Quando o almoxarifado zera antes do Ocean chegar, a sugestão do Plano vai **inteira** por Air, numa linha só. Outra opção seria dividir em duas linhas: só a ponte por Air (a Estratégia mostra quanto) e o resto por Ocean.
+  - A conta é do almoxarifado: o estoque das sondas só entra quando o ocioso é liberado, depois do Período de Ociosidade.
+- **Abertura do painel (V2):** Indicadores ficou em 1º na barra, mas o painel abre no Plano de Compra. Perguntar se deve abrir nos Indicadores.
+
 - **Validar com o .json real do EARL:** conferir os nomes dos campos do Casing nas operações (`casingNeeds`) e, principalmente, se a contagem de inventário das sondas (`invSondas`) traz os itens de Casing e em qual lista/campos. O leitor é genérico (qualquer lista com SAP + quantidade), mas não foi testado com o arquivo real. Rodar `node testes/simulacao_arquivo_real.js <arquivo.json>`.
 - **Lead time e estoque mínimo** dos 101 itens estão em 0 — o usuário precisa preencher (Banco de Dados › Cadastro, ou importar a planilha). Sem lead time, nenhum item fica "urgente".
 - **COGS** vem do ZMBL (L31 USD), como nos químicos — conferir se o ZMBL de Casing traz a coluna.
@@ -46,9 +69,9 @@ Estou continuando o desenvolvimento do **Painel de Compras de Casing Equipment**
 - Correção de fórmula que ainda não foi unificada precisa ir em `processarSnapshot` **e** `recalcularSnapshot` (CLAUDE.md §10).
 - Texto novo na tela: acrescente a tradução em `I18N_DIC` (CLAUDE.md §1).
 - Atualize o `CLAUDE.md` ao mudar comportamento ou regra.
-- **Toda entrega com mudança no app sobe a versão** (`APP_VERSAO` V1 → V2…, entrada no topo de `APP_HISTORICO`, `<title>`, este arquivo e o commit).
+- **Toda entrega com mudança no app sobe a versão** (`APP_VERSAO`, hoje V2 → V3…, entrada no topo de `APP_HISTORICO`, `<title>`, este arquivo e o commit).
 - **Sempre que me entregar um arquivo alterado, entregue junto este `PROMPT_CONTINUIDADE.md` atualizado** (CLAUDE.md §12.2).
-- **Arquivos entregues com a versão no nome:** `painel_compras_casing_VXXX.html`, `PROMPT_CONTINUIDADE_VXXX.md`, `CLAUDE_VXXX.md` e `painel_compras_casing_VXXX.zip`. No repositório os nomes ficam sem versão (CLAUDE.md §12.4).
+- **Arquivos entregues com a versão no nome** (a última foi a V2): `painel_compras_casing_VXXX.html`, `PROMPT_CONTINUIDADE_VXXX.md`, `CLAUDE_VXXX.md` e `painel_compras_casing_VXXX.zip`. No repositório os nomes ficam sem versão (CLAUDE.md §12.4).
 - **Antes de me entregar qualquer alteração, rode simulações que testem a funcionalidade** (dados reais quando houver + os testes antigos + Chromium) e me diga o resultado (CLAUDE.md §12.3).
 - Responda em português.
 

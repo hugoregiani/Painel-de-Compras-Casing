@@ -7,7 +7,7 @@ const path = require('path');
   for (const hoje of ['2026-11-22T12:00:00', '2026-12-10T12:00:00']) {
     const { browser, page, erros } = await abrir({ hoje });
     const dia = hoje.slice(0, 10);
-    if (dia === '2026-11-22') ok('Versão V1 (Casing) no topo, no título e no histórico', await page.evaluate(() => APP_VERSAO === 'V1' && document.title.includes('V1') && APP_HISTORICO[0].v === 'V1' && document.getElementById('appVersaoBadge').textContent === 'V1'));
+    if (dia === '2026-11-22') ok('Versão do Casing (V1 em diante) no topo, no título e no histórico', await page.evaluate(() => /^V\d+$/.test(APP_VERSAO) && document.title.includes(APP_VERSAO) && APP_HISTORICO[0].v === APP_VERSAO && APP_HISTORICO.some(h => h.v === 'V1') && document.getElementById('appVersaoBadge').textContent === APP_VERSAO));
     const r = await page.evaluate(() => {
       const antes = {}; CURRENT.materiais.forEach(m => { antes[m.sap] = { compra: m.quanto_comprar_novo, ja: m.ja_pedido, lt: m.leadtime }; });
       const pend = loadPedidos().filter(p => p.status === 'a_realizar');
