@@ -1,0 +1,13 @@
+{
+  "name": "ferramenta-local-painel-compras",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Extrai os 6 relatórios do mês (ZMBL/ZMPOD/ZREC/ZMQMV/ZMS5/Forecast) de uma pasta e gera um snapshot .json pronto para importar no Painel de Compras, sem precisar carregar cada arquivo manualmente no navegador.",
+  "main": "processar_snapshot.js",
+  "scripts": {
+    "processar": "node processar_snapshot.js"
+  },
+  "dependencies": {
+    "xlsx": "^0.18.5"
+  }
+}
